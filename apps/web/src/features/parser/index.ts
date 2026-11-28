@@ -1,0 +1,68 @@
+import { REQUIRED_FIELDS, type ParseResult, type RequestFields, type RequiredField } from "../types";
+import { extractBloodGroup } from "./bloodGroup";
+import { extractComponent } from "./component";
+import { detectLanguage } from "./language";
+import { normalize, tokenize } from "./normalize";
+import { extractPhone, parsePhone } from "./phone";
+import { extractSlip } from "./slip";
+import { extractUnits } from "./units";
+import { parseFieldChoice } from "./fieldChoice";
+import { parseYesNo } from "./yesNo";
+
+export { detectLanguage, normalize, parseFieldChoice, parsePhone, parseYesNo };
+
+/** Parse a blood request utterance into structured fields, missing/ambiguous lists, phone, and language. */
+export function parseRequest(text: string): ParseResult {
+  const language = detectLanguage(text);
+  const tokens = tokenize(normalize(text));
+
+  const phoneResult = extractPhone(tokens);
+  const groupResult = extractBloodGroup(tokens);
+  const slipResult = extractSlip(tokens, phoneResult.consumedIndices, groupResult.bloodGroupStarts);
+
+  const consumedForUnits = new Set<number>(phoneResult.consumedIndices);
+  for (const idx of slipResult.consumedIndices) {
+    consumedForUnits.add(idx);
+  }
+
+  const unitsResult = extractUnits(tokens, consumedForUnits, groupResult.bloodGroupStarts);
+  const component = extractComponent(tokens);
+
+  const fields: Partial<RequestFields> = {};
+  if (groupResult.bloodGroup !== undefined) fields.bloodGroup = groupResult.bloodGroup;
+  if (unitsResult.units !== undefined) fields.units = unitsResult.units;
+  if (component !== undefined) fields.component = component;
+  if (slipResult.slipId !== undefined) fields.slipId = slipResult.slipId;
+
+  const isAmbiguous: Record<RequiredField, boolean> = {
+    bloodGroup: groupResult.ambiguous && fields.bloodGroup === undefined,
+    units: unitsResult.ambiguous && fields.units === undefined,
+    component: false,
+    slipId: slipResult.ambiguous && fields.slipId === undefined,
+  };
+
+  const missing: RequiredField[] = [];
+  const ambiguous: RequiredField[] = [];
+
+  for (const field of REQUIRED_FIELDS) {
+    if (fields[field] !== undefined) continue;
+    if (isAmbiguous[field]) {
+      ambiguous.push(field);
+    } else {
+      missing.push(field);
+    }
+  }
+
+  const result: ParseResult = {
+    fields,
+    missing,
+    ambiguous,
+    language,
+  };
+
+  if (phoneResult.phone !== undefined) {
+    result.phone = phoneResult.phone;
+  }
+
+  return result;
+}
