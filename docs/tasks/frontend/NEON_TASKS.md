@@ -280,3 +280,42 @@ export interface Api {
 `getApi(): Api`:
 - Returns a cached mock if `process.env.NEXT_PUBLIC_MOCK === "true"`, or (in the browser) the URL has `?mock=1`.
 - Otherwise returns `createHttpApi(env.apiUrl)` from `@/lib/env`.
+
+---
+
+## A04 — Dialogue copy (everything the app says)
+
+**Folder:** `apps/web/src/features/attendant/copy.ts` only · **Tests:** `copy.test.ts` · **Run:** `npx vitest run src/features/attendant/copy`
+
+Export:
+```ts
+export function getCopy(key: PromptKey, lang: Language, params?: Record<string, string | number>): string;
+export function spellDigits(s: string): string;                 // "4821" → "4 8 2 1"; strips a leading +91 from phones
+export function speakBloodGroup(bg: BloodGroup, lang: Language): string; // hi: "ओ-नेगेटिव (ओ-माइनस)", en: "O negative (O minus)"
+export function speakComponent(c: Component, lang: Language): string;
+```
+- One table `Record<PromptKey, Record<Language, (p) => string>>`. Params used: `hospital, bloodGroup, units, component, slipId, alerted, phone, name, eta, confirmed`.
+- In `confirm`, convert `bloodGroup` with `speakBloodGroup`, `component` with `speakComponent`, `slipId` with `spellDigits`. In `confirmPhone`, `phone` with `spellDigits`.
+- **Script:** `hi` and `mr` in Devanagari, `gu` in Gujarati script, `en` in English. English medical words are transliterated (ब्लड ग्रुप, यूनिट, प्लेटलेट्स, स्लिप नंबर). Proper names (hospital, donor) stay as given. This text is read aloud by `hi-IN` / `mr-IN` / `gu-IN` voices, so **never romanized Hindi**.
+- **Tone:** short, calm, polite (आप form), at most 2 sentences, no jargon. Copy the Hindi anchors in the test **exactly**, and write every other key and language in the same style.
+- Meaning of each key:
+  - `welcome`: hospital + "tap the mic and say blood group and units"
+  - `askHospital`: "which hospital are you in?"
+  - `hospitalNotFound`: "couldn't find that hospital, say the name again"
+  - `noise`: too noisy, bring the phone close
+  - `micDenied`: mic permission is off; use the buttons below
+  - `ask_bloodGroup`: which blood group, positive or negative?
+  - `ask_units`: how many units?
+  - `ask_component`: whole blood, platelets or plasma?
+  - `ask_slipId`: blood bank slip number?
+  - `confirm`: read-back (see anchors)
+  - `sayYesNo`: please say yes or no
+  - `whatToChange`: see anchor
+  - `alerting`: "{alerted} nearby donors alerted. So donors can call you, say your mobile number." If `alerted` is 0, say no donors were found nearby and the blood bank's backup list is being used, and still ask for the number.
+  - `dispatchFailed`: couldn't send, please try again
+  - `askPhone`: say your 10-digit mobile number, or say 'no' to skip
+  - `confirmPhone`: read back the number digit by digit, correct?
+  - `phoneSaved`: number shared with donors
+  - `phoneSkipped`: OK, donors will call the blood bank
+  - `donorAccepted`: see anchor
+  - `closed`: see anchor
