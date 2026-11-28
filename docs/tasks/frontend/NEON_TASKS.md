@@ -319,3 +319,25 @@ export function speakComponent(c: Component, lang: Language): string;
   - `phoneSkipped`: OK, donors will call the blood bank
   - `donorAccepted`: see anchor
   - `closed`: see anchor
+
+---
+
+## A02b — Fuzzy / phonetic matching for the parser
+
+**Folder:** `apps/web/src/features/parser/**` · **Tests:** `fuzzy.test.ts` (new) **and** `parser.test.ts` (must keep passing) · **Run:** `npx vitest run src/features/parser`
+
+Real speech-to-text output misspells words ("प्लैटलेट्स", "प्लेट लेट्स", "playlets", "o nagetive", "पोसिटिव"). Add sound-based matching.
+
+1. **`phoneticKey(word: string): string`** (export from `index.ts`). Produces a script-independent consonant skeleton:
+   - Devanagari and Gujarati consonants map to Latin letters: क/ક→k, ख→k, ग/ગ→g, घ→g, च→c, छ→c, ज/જ→j, झ→j, ट/ટ→t, ठ→t, ड/ડ→d, ढ→d, त/ત→t, थ→t, द/દ→d, ध→d, न/ન→n, ण→n, प/પ→p, फ→p, ब/બ→b, भ→b, म/મ→m, य/ય→y, र/ર→r, ल/લ→l, ळ→l, व/વ→v, श/શ→s, ष→s, स/સ→s, ह/હ→h. ज़ and ઝ map to j.
+   - Drop all vowels, matras, virama, anusvara, chandrabindu, nukta and visarga.
+   - Latin: lowercase, drop non-letters. Digraphs: ph→p, th→t, sh→s, ch→c, kh→k, gh→g, dh→d, bh→b. Single letters: w→v, z→j, q→k, x→ks, c→k (except inside "ch").
+   - Then drop the vowels a e i o u, and drop **y** and **h** unless it's the first letter. Collapse repeated letters.
+   - So `platelets`, `प्लेटलेट्स`, `playlets` and `प्लैटलेट्स` all give `pltlts`.
+2. **Fuzzy keyword match in `parseRequest`:** for the component words (platelets, plasma) and the Rh words (positive, negative), a token, or two adjacent tokens joined, matches when its phonetic key is within **Levenshtein distance ≤ 1** of the keyword's key, **and** the key has at least 4 letters. Exact word lists still apply first. Fuzzy matching must not create false matches (see the "does not invent" test).
+3. **`parseForField(text: string, field: RequiredField): Partial<RequestFields>`** (export from `index.ts`). Used when the app has just asked for one field, so it's more lenient:
+   - `component`: `parseRequest` first. Otherwise a token whose key **starts with** `plt` → platelets, starts with `pls` → plasma, or the words whole / होल / પૂરા / pura / poora / पूरा / full → whole_blood, or safed → platelets. Otherwise distance ≤ 2 to platelets / plasma.
+   - `units`: any single number 1–6 (digit or number word, any of the 4 languages). Anything else returns `{}`.
+   - `slipId`: join all digits and number words in the text. If the result is 4–6 digits, return it.
+   - `bloodGroup`: `parseRequest` with fuzzy Rh. An Rh word without a letter returns `{}`.
+   - Always return only that one field, or `{}`.
