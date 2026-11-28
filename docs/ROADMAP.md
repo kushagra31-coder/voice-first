@@ -88,6 +88,40 @@ Frontend never waits for backend: `A05` mock mode returns contract-shaped fake d
 
 ---
 
+## 3a. Merging: continuous, plus integration checkpoints
+
+**We never merge at the end.** Every task is its own short-lived branch and is merged into `main` as soon as its PR is green and reviewed (usually within 1–3 hours of starting it). Both people pull `main` before starting each task. So `main` always has everyone's latest work.
+
+**Why conflicts stay rare:** each person owns different folders (`apps/api` = Kushagra; `apps/web`, `packages/shared`, Docker, CI, docs = Adarsh). Git only conflicts when two branches change the same lines of the same file.
+
+| Shared hotspot | Rule |
+|---|---|
+| `package-lock.json` | Changes only when someone adds a dependency. If it conflicts: take `main`'s version, then run `npm install` and commit the regenerated lockfile. Never hand-edit it. |
+| `packages/shared`, `docs/CONTRACT.md` | Only Adarsh edits. Kushagra asks in chat / PR description. Adarsh merges contract changes quickly and announces "pull main". |
+| `apps/api/src/app.ts` | Only one line per router; only Kushagra edits. |
+| Root `package.json`, `.env.example`, Docker, CI | Only Adarsh edits. |
+
+**Before opening a PR:** `git fetch && git merge origin/main` (or rebase), re-run checks, then push.
+
+### Integration checkpoints (both stop, sync, and test `main` together)
+
+At each checkpoint: both PRs listed are merged, both pull `main`, run `docker compose up --build`, and do the check together (15 min call). Nothing moves to the next phase until the check passes.
+
+| # | When (IST) | Must be merged | Joint check on `main` |
+|---|---|---|---|
+| **C0** | Sat 22:00 | S0 | ✅ Done — fresh clone, no `.env`, stack up, CI green |
+| **C1** | Sun 02:00 | B01, B02, B03 · A02 | `/api/hospitals` returns 5; `/dev` page runs the parser on typed text |
+| **C2** | Sun 10:00 | B04, B05 · A01, A03, A05 | `/dev`: speak → parsed fields → state machine reaches CONFIRMING (mock API). `curl` donors list O− at MY Hospital = 5 |
+| **C3** | Sun 15:00 | B06, B07 · A04, A06 | `/dev` against the **real API**: create request → 3 alerts → accept via `/api/alerts/:id/respond` → request fulfilled |
+| **C4 = M1** | Sun 20:00 | B08 · A07a | Real UI: speak on `/` → donors alerted → Donor Demo View accepts → live update + chime → auto-close |
+| **C5** | Sun 23:59 | B09, B10 · A07b | Donor page + join form + console endpoints work end to end |
+| **C6 = M2** | Mon 09:00 | B11 · A07c, A08 | Everything on live HTTPS link, two phones |
+| **C7** | Mon 12:00 | – | Feature freeze, bug bash complete |
+
+If a task for a checkpoint is late, the checkpoint still happens with whatever is merged; the late task gets merged **before** anything new is started.
+
+---
+
 ## 4. Two-phone demo needs HTTPS (do not forget)
 
 Mic and GPS only work on `localhost` or HTTPS. A phone opening `http://192.168.x.x:3000` will be **blocked**.
