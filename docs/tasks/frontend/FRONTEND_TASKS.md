@@ -5,12 +5,12 @@
 | ID | Task | When | Depends on |
 |---|---|---|---|
 | A00 | ✅ S0 scaffold (monorepo, Docker, CI, shared, skeletons) | Sat 18:30–22:00 | – |
-| A01 | Voice engine (headless) | Sat night | A00 |
-| A02 | Indian-speech parser + tests | Sat night | A00 |
-| A03 | Attendant state machine (6 states) + tests | Sat night / Sun am | A01, A02 |
-| A04 | Dialogue copy (hi / Hinglish / mr / gu / en) | Sun am | A03 |
-| A05 | API + socket client with mock mode | Sat night | A00 |
-| A06 | `/dev` harness (unstyled) | Sun am | A03, A05 |
+| A01 | ✅ Voice engine (headless) | Sat night | A00 |
+| A02 | ✅ Indian-speech parser (+ A02b fuzzy/phonetic) + tests | Sat night | A00 |
+| A03 | ✅ Attendant state machine (6 states) + tests | Sat night / Sun am | A01, A02 |
+| A04 | ✅ Dialogue copy (hi / Hinglish / mr / gu / en) | Sun am | A03 |
+| A05 | ✅ API + socket client with mock mode | Sat night | A00 |
+| A06 | ✅ `/dev` harness (unstyled) | Sun am | A03, A05 |
 | A07 | UI from references: a) attendant b) donor pages c) console | Sun 10:00 → Mon 09:00 | refs |
 | A08 | PWA: Serwist, manifest, icons, install, offline shell, QR codes | Sun night | A07a |
 | A09 | Performance pass | Mon 12:00–14:00 | A07 |
