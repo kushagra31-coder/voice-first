@@ -33,6 +33,7 @@ export type PromptKey =
   | "askHospital"
   | "hospitalNotFound"
   | "noise"
+  | "notUnderstood"
   | "micDenied"
   | "ask_bloodGroup"
   | "ask_units"

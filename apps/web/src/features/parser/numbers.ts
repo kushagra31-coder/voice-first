@@ -44,6 +44,11 @@ export const DIGIT_WORDS: ReadonlyMap<string, number> = new Map<string, number>(
   ["पाच", 5],
   ["सहा", 6],
   ["नऊ", 9],
+  // Gujarati words transcribed in Devanagari
+  ["बे", 2],
+  ["त्रण", 3],
+  ["छ", 6],
+  ["नव", 9],
   // Gujarati
   ["શૂન્ય", 0],
   ["એક", 1],

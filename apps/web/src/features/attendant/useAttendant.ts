@@ -9,6 +9,7 @@ import { env } from "@/lib/env";
 import type { AttendantEvent, CreateRequestInput, SavePhoneInput } from "../types";
 import { listenOnce, startMicLevel, speak, stopSpeaking, type MicLevelHandle, type SttSession } from "../voice";
 import { getCopy } from "./copy";
+import { pickBestAlternative } from "./helpers";
 import { attendantMachine } from "./machine";
 
 export type AttendantSnapshot = SnapshotFrom<typeof attendantMachine>;
@@ -125,10 +126,11 @@ export function useAttendant({ api, hospitalSlug = null, voice = true }: UseAtte
         setInterim(t);
         micRef.current?.markSpeech();
       },
-      onFinal: (text, confidence) => {
-        push("stt", `final (${confidence.toFixed(2)}): ${text}`);
-        setInterim(text);
-        send({ type: "TRANSCRIPT", text, confidence });
+      onFinal: (text, confidence, alternatives) => {
+        const best = pickBestAlternative(actor.getSnapshot().context, alternatives);
+        push("stt", `final (${confidence.toFixed(2)}): ${best}${alternatives.length > 1 ? `  [alts: ${alternatives.join(" | ")}]` : ""}`);
+        setInterim(best);
+        send({ type: "TRANSCRIPT", text: best, confidence });
       },
       onError: (err) => {
         if (err === "aborted") return;

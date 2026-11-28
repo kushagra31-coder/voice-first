@@ -113,6 +113,13 @@ const COPY: Record<PromptKey, Record<Language, CopyFn>> = {
     gu: () => "અહીં અવાજ વધારે છે. ફોન મોઢાની નજીક લાવીને ફક્ત બ્લડ ગ્રુપ અને યુનિટ બોલો.",
     en: () => "It's too noisy here. Bring the phone close and say just the blood group and units.",
   },
+  // "Heard you, but didn't understand" — re-asks the same question (never blames noise).
+  notUnderstood: {
+    hi: (p) => `माफ़ कीजिए, समझ नहीं आया। ${reask(p, "hi", "ब्लड ग्रुप और यूनिट दोबारा बोलिए।")}`,
+    mr: (p) => `माफ करा, समजले नाही. ${reask(p, "mr", "ब्लड ग्रुप आणि युनिट पुन्हा सांगा.")}`,
+    gu: (p) => `માફ કરશો, સમજાયું નહીં. ${reask(p, "gu", "બ્લડ ગ્રુપ અને યુનિટ ફરીથી બોલો.")}`,
+    en: (p) => `Sorry, I didn't catch that. ${reask(p, "en", "Please say the blood group and units again.")}`,
+  },
   micDenied: {
     hi: () => "माइक की अनुमति बंद है। कृपया नीचे दिए गए बटन इस्तेमाल कीजिए।",
     mr: () => "माइकची परवानगी बंद आहे. कृपया खालील बटणे वापरा.",
@@ -239,6 +246,13 @@ const COPY: Record<PromptKey, Record<Language, CopyFn>> = {
     en: () => "All donors have confirmed. The alert has been closed.",
   },
 };
+
+/** Re-ask the field we were asking for (params.field), or a generic line. */
+function reask(p: CopyParams, lang: Language, generic: string): string {
+  const f = typeof p.field === "string" ? p.field : "";
+  const key = (`ask_${f}`) as PromptKey;
+  return f && key in COPY ? COPY[key][lang](p) : generic;
+}
 
 export function getCopy(key: PromptKey, lang: Language, params: CopyParams = {}): string {
   return COPY[key][lang](params);

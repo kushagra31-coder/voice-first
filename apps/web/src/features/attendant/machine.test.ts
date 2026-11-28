@@ -201,12 +201,32 @@ describe("noise, confidence and fallbacks", () => {
     expect(actor.getSnapshot().context.showTapGrid).toBe(true);
   });
 
-  it("an utterance with nothing useful counts as a failure", () => {
+  it("an utterance with nothing useful counts as a failure and says 'not understood' (not 'noise')", () => {
     const { actor } = startAtHospital();
     actor.send({ type: "TAP_MIC" });
     actor.send({ type: "TRANSCRIPT", text: "jaldi kijiye please" });
     expect(actor.getSnapshot().context.failures).toBe(1);
-    expect(actor.getSnapshot().context.prompt?.key).toBe("noise");
+    expect(actor.getSnapshot().context.prompt?.key).toBe("notUnderstood");
+  });
+
+  it("'not understood' while clarifying carries the field being asked, so it can be re-asked", () => {
+    const { actor } = startAtHospital();
+    actor.send({ type: "TAP_MIC" });
+    actor.send({ type: "TRANSCRIPT", text: "2 unit O negative" });
+    actor.send({ type: "TRANSCRIPT", text: "hello hello" });
+    expect(actor.getSnapshot().context.prompt).toMatchObject({ key: "notUnderstood", params: { field: "component" } });
+  });
+
+  it("is lenient for the field just asked ('plate' after asking for the component)", () => {
+    const { actor } = startAtHospital();
+    actor.send({ type: "TAP_MIC" });
+    actor.send({ type: "TRANSCRIPT", text: "2 unit O negative" });
+    expect(actor.getSnapshot().context.askField).toBe("component");
+    actor.send({ type: "TRANSCRIPT", text: "plate" });
+    expect(actor.getSnapshot().context.fields.component).toBe("platelets");
+    expect(actor.getSnapshot().context.askField).toBe("slipId");
+    actor.send({ type: "TRANSCRIPT", text: "48 21" });
+    expect(actor.getSnapshot().matches("confirming")).toBe(true);
   });
 
   it("mic permission denied shows the tap grid immediately", () => {

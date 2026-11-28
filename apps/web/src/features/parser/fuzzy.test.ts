@@ -62,6 +62,12 @@ describe("parseForField — lenient when we just asked for one field", () => {
     ["पूरा", { component: "whole_blood" }],
     ["होल", { component: "whole_blood" }],
     ["hello", {}],
+    ["hello hello", {}],
+    ["haan ji bolo", {}],
+    ["acha theek hai", {}],
+    ["please", {}],
+    ["please jaldi", {}],
+    ["plates", {}],
   ] as const)("component: %s", (t, out) => expect(parseForField(t, "component")).toEqual(out));
 
   it.each([

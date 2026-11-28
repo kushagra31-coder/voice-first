@@ -20,7 +20,8 @@ import {
   errorMessage,
   hasNextFieldAfterTranscript,
   isClosingStatus,
-  isTranscriptFailure,
+  isLowConfidenceTranscript,
+  isUnparseableTranscript,
   matchHospital,
   mergeFields,
   nextPrompt,
@@ -140,8 +141,12 @@ export const attendantMachine = setup({
       on: {
         TRANSCRIPT: [
           {
-            guard: ({ event }) => isTranscriptFailure(event.text, event.confidence),
-            actions: assign(({ context, event }) => applyFailure(context, event.text)),
+            guard: ({ event }) => isLowConfidenceTranscript(event.confidence),
+            actions: assign(({ context, event }) => applyFailure(context, event.text, "noise")),
+          },
+          {
+            guard: ({ context, event }) => isUnparseableTranscript(context, event.text),
+            actions: assign(({ context, event }) => applyFailure(context, event.text, "notUnderstood")),
           },
           {
             guard: ({ context, event }) => hasNextFieldAfterTranscript(context, event.text),
@@ -190,8 +195,12 @@ export const attendantMachine = setup({
       on: {
         TRANSCRIPT: [
           {
-            guard: ({ event }) => isTranscriptFailure(event.text, event.confidence),
-            actions: assign(({ context, event }) => applyFailure(context, event.text)),
+            guard: ({ event }) => isLowConfidenceTranscript(event.confidence),
+            actions: assign(({ context, event }) => applyFailure(context, event.text, "noise")),
+          },
+          {
+            guard: ({ context, event }) => isUnparseableTranscript(context, event.text),
+            actions: assign(({ context, event }) => applyFailure(context, event.text, "notUnderstood")),
           },
           {
             guard: ({ context, event }) => hasNextFieldAfterTranscript(context, event.text),

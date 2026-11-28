@@ -5,7 +5,7 @@ import type { PromptKey } from "../types";
 import { getCopy, spellDigits, speakBloodGroup, speakComponent } from "./copy";
 
 const KEYS: PromptKey[] = [
-  "welcome", "askHospital", "hospitalNotFound", "noise", "micDenied",
+  "welcome", "askHospital", "hospitalNotFound", "noise", "notUnderstood", "micDenied",
   "ask_bloodGroup", "ask_units", "ask_component", "ask_slipId",
   "confirm", "sayYesNo", "whatToChange", "alerting", "dispatchFailed",
   "askPhone", "confirmPhone", "phoneSaved", "phoneSkipped", "donorAccepted", "closed",
@@ -53,6 +53,15 @@ describe("Hindi anchors (exact wording — style guide for all other copy)", () 
   });
   it("closed", () => {
     expect(getCopy("closed", "hi", {})).toBe("सभी डोनर कन्फ़र्म हो गए हैं। अलर्ट बंद कर दिया गया है।");
+  });
+});
+
+describe("notUnderstood re-asks the current question", () => {
+  it("with a field", () => {
+    expect(getCopy("notUnderstood", "hi", { field: "component" })).toBe(`माफ़ कीजिए, समझ नहीं आया। ${getCopy("ask_component", "hi", {})}`);
+  });
+  it("without a field", () => {
+    expect(getCopy("notUnderstood", "en", { field: "" })).toBe("Sorry, I didn't catch that. Please say the blood group and units again.");
   });
 });
 
