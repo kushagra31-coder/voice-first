@@ -1,0 +1,58 @@
+# docker compose up --build   → web :3000, api :4000, mongo :27017
+# Works with NO .env file. Values below are defaults; a root .env (optional) can override them.
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      PORT: 4000
+      MONGO_URL: ${MONGO_URL_DOCKER:-mongodb://mongo:27017/blood}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      PUBLIC_WEB_URL: ${PUBLIC_WEB_URL:-http://localhost:3000}
+      AUTO_VERIFY: ${AUTO_VERIFY:-true}
+      DEMO_AUTO_ACCEPT: ${DEMO_AUTO_ACCEPT:-false}
+      CALL_FALLBACK_SECONDS: ${CALL_FALLBACK_SECONDS:-45}
+      SEED_ON_START: ${SEED_ON_START:-true}
+      WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      EXOTEL_SID: ${EXOTEL_SID:-}
+      EXOTEL_TOKEN: ${EXOTEL_TOKEN:-}
+      EXOTEL_CALLER_ID: ${EXOTEL_CALLER_ID:-}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:4000}
+        NEXT_PUBLIC_DEMO_MODE: ${NEXT_PUBLIC_DEMO_MODE:-true}
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  mongo-data:
