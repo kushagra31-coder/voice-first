@@ -7,9 +7,11 @@ import { extractPhone, parsePhone } from "./phone";
 import { extractSlip } from "./slip";
 import { extractUnits } from "./units";
 import { parseFieldChoice } from "./fieldChoice";
+import { parseForField } from "./parseForField";
+import { phoneticKey } from "./phonetic";
 import { parseYesNo } from "./yesNo";
 
-export { detectLanguage, normalize, parseFieldChoice, parsePhone, parseYesNo };
+export { detectLanguage, normalize, parseFieldChoice, parseForField, parsePhone, parseYesNo, phoneticKey };
 
 /** Parse a blood request utterance into structured fields, missing/ambiguous lists, phone, and language. */
 export function parseRequest(text: string): ParseResult {
@@ -26,7 +28,16 @@ export function parseRequest(text: string): ParseResult {
   }
 
   const unitsResult = extractUnits(tokens, consumedForUnits, groupResult.bloodGroupStarts);
-  const component = extractComponent(tokens);
+
+  const consumedForComponent = new Set<number>(consumedForUnits);
+  for (const idx of groupResult.consumedIndices) {
+    consumedForComponent.add(idx);
+  }
+  for (const idx of unitsResult.consumedIndices) {
+    consumedForComponent.add(idx);
+  }
+
+  const component = extractComponent(tokens, consumedForComponent);
 
   const fields: Partial<RequestFields> = {};
   if (groupResult.bloodGroup !== undefined) fields.bloodGroup = groupResult.bloodGroup;

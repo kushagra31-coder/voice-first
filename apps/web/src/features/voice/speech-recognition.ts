@@ -9,8 +9,11 @@ export type SttHandlers = {
   onStart?: () => void;
   /** Live text while the user is speaking. */
   onInterim?: (text: string) => void;
-  /** Final text of the utterance. `confidence` is 0 when the browser doesn't know (common for hi-IN). */
-  onFinal: (text: string, confidence: number) => void;
+  /**
+   * Final text of the utterance. `confidence` is 0 when the browser doesn't know (common for hi-IN).
+   * `alternatives` = up to 5 candidate transcripts (best first, includes `text`) — pick the one that parses best.
+   */
+  onFinal: (text: string, confidence: number, alternatives: string[]) => void;
   onError?: (error: SttError) => void;
   /** Always called last, after final/error. */
   onEnd?: () => void;
@@ -80,10 +83,11 @@ export function listenOnce(lang: Language, h: SttHandlers): SttSession {
   rec.lang = sttLang(lang);
   rec.continuous = false;
   rec.interimResults = true;
-  rec.maxAlternatives = 1;
+  rec.maxAlternatives = 5; // pick the alternative that parses best (helps with medical words)
 
   let finalText = "";
   let finalConfidence = 0;
+  let finalAlternatives: string[] = [];
   let errored = false;
 
   rec.onstart = () => h.onStart?.();
@@ -94,8 +98,15 @@ export function listenOnce(lang: Language, h: SttHandlers): SttSession {
       const alt = r?.[0];
       if (!r || !alt) continue;
       if (r.isFinal) {
+        const prefix = finalText;
         finalText += alt.transcript;
         finalConfidence = Math.max(finalConfidence, alt.confidence || 0);
+        const alts: string[] = [];
+        for (let j = 0; j < r.length; j++) {
+          const t = r[j]?.transcript;
+          if (t) alts.push((prefix + t).trim());
+        }
+        finalAlternatives = alts;
       } else {
         interim += alt.transcript;
       }
@@ -109,7 +120,7 @@ export function listenOnce(lang: Language, h: SttHandlers): SttSession {
   rec.onend = () => {
     const text = finalText.trim();
     if (!errored) {
-      if (text) h.onFinal(text, finalConfidence);
+      if (text) h.onFinal(text, finalConfidence, finalAlternatives.length ? finalAlternatives : [text]);
       else h.onError?.("no-speech");
     }
     h.onEnd?.();

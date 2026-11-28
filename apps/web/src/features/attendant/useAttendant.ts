@@ -1,0 +1,230 @@
+"use client";
+// Glue between the attendant state machine (A03), the browser voice engine (A01), copy (A04) and the API (A05).
+// Headless: returns state + actions. Any UI (the /dev harness or the real screens) renders from this.
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createActor, fromPromise, type SnapshotFrom } from "xstate";
+import type { RequestDTO } from "@app/shared";
+import type { Api } from "@/lib/api";
+import { env } from "@/lib/env";
+import type { AttendantEvent, CreateRequestInput, SavePhoneInput } from "../types";
+import { listenOnce, startMicLevel, speak, stopSpeaking, type MicLevelHandle, type SttSession } from "../voice";
+import { getCopy } from "./copy";
+import { pickBestAlternative } from "./helpers";
+import { attendantMachine } from "./machine";
+
+export type AttendantSnapshot = SnapshotFrom<typeof attendantMachine>;
+export type LogEntry = { at: number; kind: "event" | "speak" | "stt" | "api" | "socket" | "error"; text: string };
+
+export type UseAttendantOptions = {
+  api: Api;
+  /** Hospital slug from the QR link (?h=my-hospital). */
+  hospitalSlug?: string | null;
+  /** Speak prompts and auto-listen after them. Turn off for silent testing. */
+  voice?: boolean;
+};
+
+function shouldAutoListen(s: AttendantSnapshot): boolean {
+  const c = s.context;
+  if (s.matches("idle")) return c.hospital === null && c.hospitals.length > 0;
+  if (s.matches("listening") || s.matches("clarifying") || s.matches("confirming")) return true;
+  if (s.matches({ dispatching: "live" })) return c.phoneStep === "asking" || c.phoneStep === "confirming";
+  return false;
+}
+
+export function useAttendant({ api, hospitalSlug = null, voice = true }: UseAttendantOptions) {
+  const [log, setLog] = useState<LogEntry[]>([]);
+  const [interim, setInterim] = useState("");
+  const [level, setLevel] = useState(0);
+  const [isListening, setIsListening] = useState(false);
+  const [lastSpoken, setLastSpoken] = useState("");
+
+  const push = useCallback((kind: LogEntry["kind"], text: string) => {
+    setLog((l) => [{ at: Date.now(), kind, text }, ...l].slice(0, 200));
+  }, []);
+
+  const actor = useMemo(() => {
+    const machine = attendantMachine.provide({
+      actors: {
+        createRequest: fromPromise<RequestDTO, CreateRequestInput>(async ({ input }) => {
+          const r = await api.createRequest({
+            hospitalSlug: input.hospitalSlug,
+            ...input.fields,
+            transcript: input.transcript,
+            language: input.language,
+            location: input.location,
+            demoMode: input.demoMode,
+          });
+          return r;
+        }),
+        savePhone: fromPromise<RequestDTO, SavePhoneInput>(({ input }) => api.setAttendantPhone(input.requestId, input.phone)),
+      },
+    });
+    return createActor(machine, { input: { demoMode: env.demoMode } });
+  }, [api]);
+
+  // Subscribe React to the actor.
+  const snapshot = useSyncExternalStore(
+    useCallback((cb) => {
+      const sub = actor.subscribe(cb);
+      return () => sub.unsubscribe();
+    }, [actor]),
+    () => actor.getSnapshot(),
+    () => actor.getSnapshot(),
+  );
+
+  useEffect(() => {
+    actor.start();
+    return () => {
+      actor.stop();
+    };
+  }, [actor]);
+
+  const send = useCallback(
+    (e: AttendantEvent) => {
+      push("event", e.type + ("text" in e ? `: "${e.text}"` : ""));
+      actor.send(e);
+    },
+    [actor, push],
+  );
+
+  // ---- voice: listen once ----
+  const sttRef = useRef<SttSession | null>(null);
+  const micRef = useRef<MicLevelHandle | null>(null);
+
+  const stopListening = useCallback(() => {
+    sttRef.current?.abort();
+    sttRef.current = null;
+    micRef.current?.stop();
+    micRef.current = null;
+    setIsListening(false);
+    setLevel(0);
+  }, []);
+
+  const startListening = useCallback(async () => {
+    stopListening();
+    stopSpeaking();
+    const lang = actor.getSnapshot().context.language;
+    setInterim("");
+    setIsListening(true);
+    try {
+      micRef.current = await startMicLevel({
+        onLevel: setLevel,
+        onNoise: () => {
+          push("stt", "noise without speech (3 s)");
+          stopListening();
+          send({ type: "NOISE" });
+        },
+      });
+    } catch {
+      push("error", "mic permission denied");
+      setIsListening(false);
+      send({ type: "STT_ERROR", error: "not-allowed" });
+      return;
+    }
+    sttRef.current = listenOnce(lang, {
+      onInterim: (t) => {
+        setInterim(t);
+        micRef.current?.markSpeech();
+      },
+      onFinal: (text, confidence, alternatives) => {
+        const best = pickBestAlternative(actor.getSnapshot().context, alternatives);
+        push("stt", `final (${confidence.toFixed(2)}): ${best}${alternatives.length > 1 ? `  [alts: ${alternatives.join(" | ")}]` : ""}`);
+        setInterim(best);
+        send({ type: "TRANSCRIPT", text: best, confidence });
+      },
+      onError: (err) => {
+        if (err === "aborted") return;
+        push("stt", `error: ${err}`);
+        send({ type: "STT_ERROR", error: err });
+      },
+      onEnd: () => {
+        micRef.current?.stop();
+        micRef.current = null;
+        sttRef.current = null;
+        setIsListening(false);
+        setLevel(0);
+      },
+    });
+  }, [actor, push, send, stopListening]);
+
+  // ---- speak each new prompt, then auto-listen when the machine expects an answer ----
+  const promptId = snapshot.context.prompt?.id ?? 0;
+  useEffect(() => {
+    const s = actor.getSnapshot();
+    const p = s.context.prompt;
+    if (!p) return;
+    const text = getCopy(p.key, s.context.language, p.params);
+    setLastSpoken(text);
+    push("speak", `[${p.key}] ${text}`);
+    if (!voice) return;
+    let cancelled = false;
+    stopListening();
+    void speak(text, s.context.language).then(() => {
+      if (!cancelled && shouldAutoListen(actor.getSnapshot())) void startListening();
+    });
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [promptId]);
+
+  // ---- hospital: QR slug, else GPS → nearest; demo mode falls back to the QR/first hospital ----
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      try {
+        const hospitals = await api.listHospitals();
+        if (!alive) return;
+        send({ type: "HOSPITALS_LOADED", hospitals });
+        const fromQr = hospitalSlug ? hospitals.find((h) => h.slug === hospitalSlug) ?? null : null;
+
+        const pos = await new Promise<GeolocationPosition | null>((resolve) => {
+          if (!("geolocation" in navigator)) return resolve(null);
+          navigator.geolocation.getCurrentPosition(resolve, () => resolve(null), { enableHighAccuracy: true, timeout: 8000 });
+        });
+        if (!alive) return;
+        const location = pos ? { lat: pos.coords.latitude, lng: pos.coords.longitude } : null;
+        push("api", location ? `GPS ${location.lat.toFixed(4)}, ${location.lng.toFixed(4)}` : "GPS unavailable/denied");
+
+        let hospital = fromQr;
+        if (!hospital && location) hospital = (await api.nearestHospital(location.lat, location.lng)).hospital;
+        if (!hospital && env.demoMode && location) hospital = hospitals[0] ?? null; // demo: anywhere works
+        send({ type: "HOSPITAL_RESOLVED", hospital, gpsDenied: !location && !fromQr, location });
+      } catch (e) {
+        push("error", `hospital lookup failed: ${(e as Error).message}`);
+        send({ type: "HOSPITAL_RESOLVED", hospital: null, gpsDenied: true, location: null });
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [api, hospitalSlug, push, send]);
+
+  // ---- live updates for the active request ----
+  const requestId = snapshot.context.request?.id ?? null;
+  useEffect(() => {
+    if (!requestId) return;
+    push("socket", `subscribe request:${requestId}`);
+    return api.subscribe(`request:${requestId}`, {
+      onRequestUpdated: (r) => {
+        push("socket", `request:updated ${r.status} ${r.confirmedCount}/${r.units}`);
+        actor.send({ type: "REQUEST_UPDATED", request: r });
+      },
+    });
+  }, [api, actor, requestId, push]);
+
+  useEffect(() => () => stopListening(), [stopListening]);
+
+  const tapMic = useCallback(() => {
+    send({ type: "TAP_MIC" });
+    if (actor.getSnapshot().matches("listening")) void startListening();
+  }, [actor, send, startListening]);
+
+  const stop = useCallback(() => {
+    stopListening();
+    stopSpeaking();
+    send({ type: "STOP" });
+  }, [send, stopListening]);
+
+  return { snapshot, send, log, interim, level, isListening, lastSpoken, tapMic, stop, startListening, stopListening };
+}

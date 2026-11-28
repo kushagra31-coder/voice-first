@@ -1,7 +1,16 @@
 import type { BloodGroup } from "@app/shared";
+import { matchPhoneticKey, phoneticKey } from "./phonetic";
 
 type BloodLetter = "O" | "A" | "B" | "AB";
 type RhSign = "+" | "-";
+
+const POSITIVE_KEY = phoneticKey("positive");
+const NEGATIVE_KEY = phoneticKey("negative");
+
+const RH_FUZZY_TARGETS: ReadonlyArray<{ key: string; value: RhSign }> = [
+  { key: POSITIVE_KEY, value: "+" },
+  { key: NEGATIVE_KEY, value: "-" },
+];
 
 const LETTER_MAP: ReadonlyMap<string, BloodLetter> = new Map<string, BloodLetter>([
   ["o", "O"],
@@ -57,6 +66,36 @@ function parseRh(token: string | undefined): RhSign | null {
   return null;
 }
 
+function matchRhAt(tokens: string[], startIndex: number): { sign: RhSign; consumed: number } | null {
+  if (startIndex >= tokens.length) return null;
+
+  const token = tokens[startIndex];
+  const exact = parseRh(token);
+  if (exact) {
+    const consumed = (token === "+" || token === "-") && tokens[startIndex + 1] === "ve" ? 2 : 1;
+    return { sign: exact, consumed };
+  }
+
+  const fuzzySingle = matchPhoneticKey(phoneticKey(token), RH_FUZZY_TARGETS, 1, 4);
+  if (fuzzySingle !== undefined) {
+    return { sign: fuzzySingle, consumed: 1 };
+  }
+
+  if (startIndex + 1 < tokens.length) {
+    const fuzzyPair = matchPhoneticKey(
+      phoneticKey(token + tokens[startIndex + 1]),
+      RH_FUZZY_TARGETS,
+      1,
+      4,
+    );
+    if (fuzzyPair !== undefined) {
+      return { sign: fuzzyPair, consumed: 2 };
+    }
+  }
+
+  return null;
+}
+
 function isTwoTokenAB(t0: string, t1: string | undefined): boolean {
   return (
     (t0 === "a" && t1 === "b") ||
@@ -77,8 +116,10 @@ export function extractBloodGroup(tokens: string[]): {
   bloodGroup?: BloodGroup;
   ambiguous: boolean;
   bloodGroupStarts: Set<number>;
+  consumedIndices: Set<number>;
 } {
   const bloodGroupStarts = new Set<number>();
+  const consumedIndices = new Set<number>();
   let lastMatch: GroupMatch | null = null;
 
   let i = 0;
@@ -92,8 +133,10 @@ export function extractBloodGroup(tokens: string[]): {
       const sign = attached[2] as RhSign;
       if (letter) {
         bloodGroupStarts.add(i);
+        consumedIndices.add(i);
         lastMatch = { kind: "concrete", value: `${letter}${sign}` as BloodGroup };
         if ((token.endsWith("+") || token.endsWith("-")) && tokens[i + 1] === "ve") {
+          consumedIndices.add(i + 1);
           i += 2;
         } else {
           i += 1;
@@ -104,20 +147,20 @@ export function extractBloodGroup(tokens: string[]): {
 
     // 2. Two-token AB: "a b", "ए बी", "એ બી"
     if (isTwoTokenAB(token, tokens[i + 1])) {
-      const rhToken = tokens[i + 2];
-      const rh = parseRh(rhToken);
-      if (rh) {
+      const rhMatch = matchRhAt(tokens, i + 2);
+      if (rhMatch) {
         bloodGroupStarts.add(i);
-        lastMatch = { kind: "concrete", value: `AB${rh}` as BloodGroup };
-        if ((rhToken === "+" || rhToken === "-") && tokens[i + 3] === "ve") {
-          i += 4;
-        } else {
-          i += 3;
+        for (let k = i; k < i + 2 + rhMatch.consumed; k++) {
+          consumedIndices.add(k);
         }
+        lastMatch = { kind: "concrete", value: `AB${rhMatch.sign}` as BloodGroup };
+        i += 2 + rhMatch.consumed;
         continue;
       }
       if (GROUP_KEYWORDS.has(tokens[i - 1] ?? "") || GROUP_KEYWORDS.has(tokens[i + 2] ?? "")) {
         bloodGroupStarts.add(i);
+        consumedIndices.add(i);
+        consumedIndices.add(i + 1);
         lastMatch = { kind: "ambiguous" };
         i += 2;
         continue;
@@ -127,20 +170,19 @@ export function extractBloodGroup(tokens: string[]): {
     // 3. Single-token letter followed by Rh or adjacent to group keyword
     const letter = LETTER_MAP.get(token);
     if (letter) {
-      const rhToken = tokens[i + 1];
-      const rh = parseRh(rhToken);
-      if (rh) {
+      const rhMatch = matchRhAt(tokens, i + 1);
+      if (rhMatch) {
         bloodGroupStarts.add(i);
-        lastMatch = { kind: "concrete", value: `${letter}${rh}` as BloodGroup };
-        if ((rhToken === "+" || rhToken === "-") && tokens[i + 2] === "ve") {
-          i += 3;
-        } else {
-          i += 2;
+        for (let k = i; k < i + 1 + rhMatch.consumed; k++) {
+          consumedIndices.add(k);
         }
+        lastMatch = { kind: "concrete", value: `${letter}${rhMatch.sign}` as BloodGroup };
+        i += 1 + rhMatch.consumed;
         continue;
       }
       if (GROUP_KEYWORDS.has(tokens[i - 1] ?? "") || GROUP_KEYWORDS.has(tokens[i + 1] ?? "")) {
         bloodGroupStarts.add(i);
+        consumedIndices.add(i);
         lastMatch = { kind: "ambiguous" };
         i += 1;
         continue;
@@ -151,12 +193,12 @@ export function extractBloodGroup(tokens: string[]): {
   }
 
   if (!lastMatch) {
-    return { ambiguous: false, bloodGroupStarts };
+    return { ambiguous: false, bloodGroupStarts, consumedIndices };
   }
 
   if (lastMatch.kind === "ambiguous") {
-    return { ambiguous: true, bloodGroupStarts };
+    return { ambiguous: true, bloodGroupStarts, consumedIndices };
   }
 
-  return { bloodGroup: lastMatch.value, ambiguous: false, bloodGroupStarts };
+  return { bloodGroup: lastMatch.value, ambiguous: false, bloodGroupStarts, consumedIndices };
 }

@@ -280,3 +280,64 @@ export interface Api {
 `getApi(): Api`:
 - Returns a cached mock if `process.env.NEXT_PUBLIC_MOCK === "true"`, or (in the browser) the URL has `?mock=1`.
 - Otherwise returns `createHttpApi(env.apiUrl)` from `@/lib/env`.
+
+---
+
+## A04 — Dialogue copy (everything the app says)
+
+**Folder:** `apps/web/src/features/attendant/copy.ts` only · **Tests:** `copy.test.ts` · **Run:** `npx vitest run src/features/attendant/copy`
+
+Export:
+```ts
+export function getCopy(key: PromptKey, lang: Language, params?: Record<string, string | number>): string;
+export function spellDigits(s: string): string;                 // "4821" → "4 8 2 1"; strips a leading +91 from phones
+export function speakBloodGroup(bg: BloodGroup, lang: Language): string; // hi: "ओ-नेगेटिव (ओ-माइनस)", en: "O negative (O minus)"
+export function speakComponent(c: Component, lang: Language): string;
+```
+- One table `Record<PromptKey, Record<Language, (p) => string>>`. Params used: `hospital, bloodGroup, units, component, slipId, alerted, phone, name, eta, confirmed`.
+- In `confirm`, convert `bloodGroup` with `speakBloodGroup`, `component` with `speakComponent`, `slipId` with `spellDigits`. In `confirmPhone`, `phone` with `spellDigits`.
+- **Script:** `hi` and `mr` in Devanagari, `gu` in Gujarati script, `en` in English. English medical words are transliterated (ब्लड ग्रुप, यूनिट, प्लेटलेट्स, स्लिप नंबर). Proper names (hospital, donor) stay as given. This text is read aloud by `hi-IN` / `mr-IN` / `gu-IN` voices, so **never romanized Hindi**.
+- **Tone:** short, calm, polite (आप form), at most 2 sentences, no jargon. Copy the Hindi anchors in the test **exactly**, and write every other key and language in the same style.
+- Meaning of each key:
+  - `welcome`: hospital + "tap the mic and say blood group and units"
+  - `askHospital`: "which hospital are you in?"
+  - `hospitalNotFound`: "couldn't find that hospital, say the name again"
+  - `noise`: too noisy, bring the phone close
+  - `micDenied`: mic permission is off; use the buttons below
+  - `ask_bloodGroup`: which blood group, positive or negative?
+  - `ask_units`: how many units?
+  - `ask_component`: whole blood, platelets or plasma?
+  - `ask_slipId`: blood bank slip number?
+  - `confirm`: read-back (see anchors)
+  - `sayYesNo`: please say yes or no
+  - `whatToChange`: see anchor
+  - `alerting`: "{alerted} nearby donors alerted. So donors can call you, say your mobile number." If `alerted` is 0, say no donors were found nearby and the blood bank's backup list is being used, and still ask for the number.
+  - `dispatchFailed`: couldn't send, please try again
+  - `askPhone`: say your 10-digit mobile number, or say 'no' to skip
+  - `confirmPhone`: read back the number digit by digit, correct?
+  - `phoneSaved`: number shared with donors
+  - `phoneSkipped`: OK, donors will call the blood bank
+  - `donorAccepted`: see anchor
+  - `closed`: see anchor
+
+---
+
+## A02b — Fuzzy / phonetic matching for the parser
+
+**Folder:** `apps/web/src/features/parser/**` · **Tests:** `fuzzy.test.ts` (new) **and** `parser.test.ts` (must keep passing) · **Run:** `npx vitest run src/features/parser`
+
+Real speech-to-text output misspells words ("प्लैटलेट्स", "प्लेट लेट्स", "playlets", "o nagetive", "पोसिटिव"). Add sound-based matching.
+
+1. **`phoneticKey(word: string): string`** (export from `index.ts`). Produces a script-independent consonant skeleton:
+   - Devanagari and Gujarati consonants map to Latin letters: क/ક→k, ख→k, ग/ગ→g, घ→g, च→c, छ→c, ज/જ→j, झ→j, ट/ટ→t, ठ→t, ड/ડ→d, ढ→d, त/ત→t, थ→t, द/દ→d, ध→d, न/ન→n, ण→n, प/પ→p, फ→p, ब/બ→b, भ→b, म/મ→m, य/ય→y, र/ર→r, ल/લ→l, ळ→l, व/વ→v, श/શ→s, ष→s, स/સ→s, ह/હ→h. ज़ and ઝ map to j.
+   - Drop all vowels, matras, virama, anusvara, chandrabindu, nukta and visarga.
+   - Latin: lowercase, drop non-letters. Digraphs: ph→p, th→t, sh→s, ch→c, kh→k, gh→g, dh→d, bh→b. Single letters: w→v, z→j, q→k, x→ks, c→k (except inside "ch").
+   - Then drop the vowels a e i o u, and drop **y** and **h** unless it's the first letter. Collapse repeated letters.
+   - So `platelets`, `प्लेटलेट्स`, `playlets` and `प्लैटलेट्स` all give `pltlts`.
+2. **Fuzzy keyword match in `parseRequest`:** for the component words (platelets, plasma) and the Rh words (positive, negative), a token, or two adjacent tokens joined, matches when its phonetic key is within **Levenshtein distance ≤ 1** of the keyword's key, **and** the key has at least 4 letters. Exact word lists still apply first. Fuzzy matching must not create false matches (see the "does not invent" test).
+3. **`parseForField(text: string, field: RequiredField): Partial<RequestFields>`** (export from `index.ts`). Used when the app has just asked for one field, so it's more lenient:
+   - `component`: `parseRequest` first. Otherwise a token whose key **starts with** `plt` → platelets, starts with `pls` → plasma, or the words whole / होल / પૂરા / pura / poora / पूरा / full → whole_blood, or safed → platelets. Otherwise distance ≤ 2 to platelets / plasma.
+   - `units`: any single number 1–6 (digit or number word, any of the 4 languages). Anything else returns `{}`.
+   - `slipId`: join all digits and number words in the text. If the result is 4–6 digits, return it.
+   - `bloodGroup`: `parseRequest` with fuzzy Rh. An Rh word without a letter returns `{}`.
+   - Always return only that one field, or `{}`.

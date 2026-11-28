@@ -1,4 +1,13 @@
 import type { Component } from "@app/shared";
+import { matchPhoneticKey, phoneticKey } from "./phonetic";
+
+export const PLATELETS_KEY = phoneticKey("platelets");
+export const PLASMA_KEY = phoneticKey("plasma");
+
+export const COMPONENT_FUZZY_TARGETS: ReadonlyArray<{ key: string; value: Component }> = [
+  { key: PLATELETS_KEY, value: "platelets" },
+  { key: PLASMA_KEY, value: "plasma" },
+];
 
 const PLATELET_WORDS: ReadonlySet<string> = new Set([
   "platelet",
@@ -36,12 +45,20 @@ const WHOLE_BLOOD_PHRASES: ReadonlySet<string> = new Set([
 ]);
 
 /** Extract the last mentioned blood component from normalized tokens, or undefined. */
-export function extractComponent(tokens: string[]): Component | undefined {
+export function extractComponent(
+  tokens: string[],
+  consumed?: ReadonlySet<number>,
+): Component | undefined {
   let result: Component | undefined;
 
   let i = 0;
   while (i < tokens.length) {
-    if (i + 1 < tokens.length) {
+    if (consumed?.has(i)) {
+      i += 1;
+      continue;
+    }
+
+    if (i + 1 < tokens.length && !consumed?.has(i + 1)) {
       const pair = `${tokens[i]} ${tokens[i + 1]}`;
       if (pair === "safed khoon") {
         result = "platelets";
@@ -58,8 +75,37 @@ export function extractComponent(tokens: string[]): Component | undefined {
     const token = tokens[i];
     if (PLATELET_WORDS.has(token)) {
       result = "platelets";
-    } else if (PLASMA_WORDS.has(token)) {
+      i += 1;
+      continue;
+    }
+    if (PLASMA_WORDS.has(token)) {
       result = "plasma";
+      i += 1;
+      continue;
+    }
+
+    const fuzzySingle = matchPhoneticKey(phoneticKey(token), COMPONENT_FUZZY_TARGETS, 1, 4);
+    if (fuzzySingle !== undefined) {
+      result = fuzzySingle;
+      i += 1;
+      continue;
+    }
+
+    if (i + 1 < tokens.length && !consumed?.has(i + 1)) {
+      const nextToken = tokens[i + 1];
+      if (!PLATELET_WORDS.has(nextToken) && !PLASMA_WORDS.has(nextToken)) {
+        const fuzzyPair = matchPhoneticKey(
+          phoneticKey(token + nextToken),
+          COMPONENT_FUZZY_TARGETS,
+          1,
+          4,
+        );
+        if (fuzzyPair !== undefined) {
+          result = fuzzyPair;
+          i += 2;
+          continue;
+        }
+      }
     }
 
     i += 1;

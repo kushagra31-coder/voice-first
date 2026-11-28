@@ -1,11 +1,12 @@
 import type { BloodGroup, HospitalDTO, RequestDTO } from "@app/shared";
-import { parseRequest } from "../parser";
+import { parseForField, parseRequest } from "../parser";
 import {
   REQUIRED_FIELDS,
   type AttendantContext,
   type Prompt,
   type PromptKey,
   type RequestFields,
+  type ParseResult,
   type RequiredField,
 } from "../types";
 
@@ -132,15 +133,21 @@ export function errorMessage(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+export type FailureKind = "noise" | "notUnderstood";
+
 export function applyFailure(
   context: AttendantContext,
   transcriptText?: string,
+  kind: FailureKind = "noise",
 ): Partial<AttendantContext> {
   const failures = context.failures + 1;
   const update: Partial<AttendantContext> = {
     failures,
     showTapGrid: context.showTapGrid || failures >= 2,
-    prompt: nextPrompt(context.prompt, "noise"),
+    prompt:
+      kind === "notUnderstood"
+        ? nextPrompt(context.prompt, "notUnderstood", { field: context.askField ?? "" })
+        : nextPrompt(context.prompt, "noise"),
   };
   if (transcriptText !== undefined) {
     update.transcript = appendTranscript(context.transcript, transcriptText);
@@ -148,14 +155,53 @@ export function applyFailure(
   return update;
 }
 
-export function isTranscriptFailure(text: string, confidence?: number): boolean {
-  if (isLowConfidence(confidence)) return true;
+/**
+ * Parse an utterance in context: full parse first; if we just asked for a specific field and the
+ * full parse did not find it, retry leniently for that one field (e.g. "plate" after "platelets or plasma?").
+ */
+export function parseUtterance(context: Pick<AttendantContext, "askField">, text: string): ParseResult {
   const parsed = parseRequest(text);
+  const f = context.askField;
+  if (f === null || parsed.fields[f] !== undefined) return parsed;
+  const lenient = parseForField(text, f);
+  if (lenient[f] === undefined) return parsed;
+  return {
+    ...parsed,
+    fields: { ...parsed.fields, ...lenient },
+    missing: parsed.missing.filter((m) => m !== f),
+    ambiguous: parsed.ambiguous.filter((m) => m !== f),
+  };
+}
+
+export function isLowConfidenceTranscript(confidence?: number): boolean {
+  return isLowConfidence(confidence);
+}
+
+export function isUnparseableTranscript(context: AttendantContext, text: string): boolean {
+  const parsed = parseUtterance(context, text);
   return Object.keys(parsed.fields).length === 0 && parsed.ambiguous.length === 0;
 }
 
+/** Choose the speech-to-text alternative that yields the most usable fields (first one wins ties). */
+export function pickBestAlternative(context: AttendantContext, alternatives: string[]): string {
+  let best = alternatives[0] ?? "";
+  let bestScore = -1;
+  for (const alt of alternatives) {
+    const p = parseUtterance(context, alt);
+    const score =
+      Object.keys(p.fields).length * 2 +
+      p.ambiguous.length +
+      (context.askField !== null && p.fields[context.askField] !== undefined ? 3 : 0);
+    if (score > bestScore) {
+      best = alt;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
 export function hasNextFieldAfterTranscript(context: AttendantContext, text: string): boolean {
-  const parsed = parseRequest(text);
+  const parsed = parseUtterance(context, text);
   const merged = mergeFields(context.fields, parsed.fields);
   return computeNextField(merged, parsed.ambiguous) !== null;
 }
@@ -164,7 +210,7 @@ export function applySuccessfulTranscript(
   context: AttendantContext,
   text: string,
 ): Partial<AttendantContext> {
-  const parsed = parseRequest(text);
+  const parsed = parseUtterance(context, text);
   const merged = mergeFields(context.fields, parsed.fields);
   const isFirstSuccessfulParse =
     Object.keys(context.fields).length === 0 && context.askField === null;
