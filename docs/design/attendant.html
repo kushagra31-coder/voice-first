@@ -84,6 +84,22 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .readback b{display:block;font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;margin-bottom:5px;color:var(--muted-on-dark)}
 .chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:6px}
 
+
+/* centred dark card + dropdown + orb-only top */
+.mid--c{align-items:center;justify-content:center;text-align:center;gap:12px}
+.mid--c .mid__h{justify-content:center;margin:0}
+.mid--c .chips{justify-content:center;margin-top:0}
+.mid--c .mid__q{font:400 30px/1.05 var(--serif);color:var(--on-dark);text-wrap:balance;max-width:280px}
+.mid .kick{font:600 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--muted-on-dark)}
+.sel{position:relative;width:100%;max-width:290px}
+.sel select{appearance:none;-webkit-appearance:none;width:100%;height:52px;padding:0 44px 0 18px;border-radius:16px;border:1.5px solid rgba(255,255,255,.25);background:var(--card-2);color:var(--on-dark);font:600 16px/1 var(--sans);text-align:center;text-align-last:center;cursor:pointer}
+.sel select:focus-visible{outline:2px solid var(--red-2);outline-offset:2px}
+.sel svg{position:absolute;right:16px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--muted-on-dark);pointer-events:none}
+.top--orb .orb{margin:auto 0;height:150px}
+
+.mid .big-dark{font:400 76px/.85 var(--serif);color:var(--on-dark);letter-spacing:-.02em}
+.mid .sub-dark{font:400 22px/1 var(--serif);color:var(--on-dark)}
+
 /* ============ CHIPS ============ */
 .chip{position:relative;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 15px;border-radius:999px;
   font:600 14px/1 var(--sans);border:1.5px solid transparent;white-space:nowrap}
@@ -276,18 +292,14 @@ button.chip::after{content:"";position:absolute;inset:-6px -2px}
 
     <!-- 02 LISTENING -->
     <figure class="shot">
-      <figcaption><b>02</b>Listening <span>live transcript, playhead</span></figcaption>
+      <figcaption><b>02</b>Listening <span>just the orb</span></figcaption>
       <section class="phone" aria-label="Listening">
-        <div class="top">
+        <div class="top top--orb">
           <header class="bar">
             <button class="round round--sm bare" aria-label="Back"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
             <span class="brand">Haan</span>
             <button class="lang bare" aria-label="Language: Hindi">HI</button>
           </header>
-          <div class="top__body">
-            <p class="rec"><i></i>Listening…</p>
-            <p class="t-timer" role="timer" aria-label="Recording time 4 seconds">00:04</p>
-          </div>
           <div class="orb" role="img" aria-label="Listening, live voice level"></div>
         </div>
         <div class="mid">
@@ -306,28 +318,19 @@ button.chip::after{content:"";position:absolute;inset:-6px -2px}
     <figure class="shot">
       <figcaption><b>03</b>Clarifying <span>one question at a time</span></figcaption>
       <section class="phone" aria-label="Clarifying">
-        <div class="top">
+        <div class="top top--orb">
           <header class="bar">
             <button class="round round--sm bare" aria-label="Back"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
             <span class="brand">Haan</span>
             <button class="lang bare" aria-label="Language: Hindi">HI</button>
           </header>
-          <div class="top__body">
-            <p class="t-kick">One quick question</p>
-            <h1 class="t-q">Whole blood, platelets or plasma?</h1>
-            <button class="t-link">Tap instead</button>
-          </div>
           <div class="orb" role="img" aria-label="Haan is speaking"></div>
         </div>
-        <div class="mid">
-          <div class="mid__h"><h2>We understood</h2></div>
-          <p>Next I need the component, then the slip number.</p>
-          <div class="chips">
-            <span class="chip chip--fill">O−</span>
-            <span class="chip chip--fill">2 units</span>
-            <span class="chip chip--empty">Component?</span>
-            <span class="chip chip--empty">Slip?</span>
-          </div>
+        <div class="mid mid--c">
+          <p class="kick">One quick question</p>
+          <h2 class="mid__q">Whole blood, platelets or plasma?</h2>
+          <div class="sel"><select aria-label="Choose component"><option selected disabled>Choose an option</option><option>Whole blood</option><option>Platelets</option><option>Plasma</option></select><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg></div>
+          <div class="chips"><span class="chip chip--fill">O−</span><span class="chip chip--fill">2 units</span><span class="chip chip--empty">Slip?</span></div>
         </div>
         <div class="dock">
           <button class="round t-dark" aria-label="Type instead"><svg class="ic" aria-hidden="true"><use href="#i-keyboard"/></svg></button>
@@ -347,17 +350,16 @@ button.chip::after{content:"";position:absolute;inset:-6px -2px}
             <span class="brand">Haan</span>
             <button class="lang bare" aria-label="Language: Hindi">HI</button>
           </header>
-          <div class="top__body" style="gap:14px">
-            <p class="t-big" aria-label="O negative">O−</p>
-            <p style="font:400 26px/1 var(--serif)">O negative</p>
-            <p class="t-sub" style="color:var(--ink);font-weight:500">2 units · Whole blood · Slip 4821</p>
+          <div class="top__body">
+            <p class="t-kick">Indore</p>
+            <h1 class="t-title">MY<br>Hospital</h1>
           </div>
         </div>
-        <div class="mid">
-          <div class="mid__h"><h2>Is this correct?</h2></div>
-          <div class="readback"><b>App says</b><p lang="hi">“ओ नेगेटिव, दो यूनिट, होल ब्लड, स्लिप चार आठ दो एक। क्या यह सही है?”</p></div>
+        <div class="mid mid--c">
+          <p class="kick">Is this correct?</p>
+          <p class="big-dark" aria-label="O negative">O−</p>
+          <p class="sub-dark">O negative</p>
           <div class="chips">
-            <button class="chip chip--fill" aria-label="Edit blood group: O negative">O− <svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button>
             <button class="chip chip--fill" aria-label="Edit units: 2">2 units <svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button>
             <button class="chip chip--fill" aria-label="Edit component: Whole blood">Whole blood <svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button>
             <button class="chip chip--fill" aria-label="Edit slip: 4821">Slip 4821 <svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button>
