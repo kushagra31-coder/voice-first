@@ -6,6 +6,7 @@ import { useAttendant } from "@/features/attendant/useAttendant";
 import { getApi } from "@/lib/get-api";
 import { Dock } from "./Dock";
 import { IdleCard } from "./IdleCard";
+import { Reveal } from "@/components/ui/Reveal";
 import { Mark } from "./Mark";
 import { Pill } from "./Pill";
 import { TopBar } from "./TopBar";
@@ -129,7 +130,7 @@ function AttendantShell({
               inert={isIdle || booting}
               aria-hidden={isIdle || booting || undefined}
             >
-              One word saves a life.
+              {!isIdle && !booting ? <Reveal text="One word saves a life." delay={90} /> : null}
             </p>
           </>
         ) : mode === "listening" ? (
@@ -149,12 +150,12 @@ function AttendantShell({
               <Mark variant="orb" level={0} active={false} />
             </div>
             <div className="mid mid--c">
-              <p
+              <div
                 className="tx"
                 lang={lastSpokenHasDevanagari || language === "hi" ? "hi" : undefined}
               >
-                {lastSpoken}
-              </p>
+                {lastSpoken ? <Reveal text={lastSpoken} delay={50} /> : null}
+              </div>
             </div>
             <Dock mode="listening" onPrimaryClick={onStop} onKeyboardClick={noop} />
           </>

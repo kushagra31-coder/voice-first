@@ -369,6 +369,16 @@
   background: var(--red-2);
 }
 
+/* reveal text must inherit the look of whatever it replaces (beats the generic .mid p rule) */
+.mid .blur-text,
+.htag .blur-text {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  margin: 0;
+}
+
 .mid .loc {
   display: flex;
   flex-direction: column;
@@ -376,19 +386,21 @@
   gap: 8px;
 }
 
-.mid .loc span {
+.mid .loc > span {
   font: 600 11px/1 var(--sans);
   letter-spacing: .16em;
   text-transform: uppercase;
   color: var(--muted-on-dark);
   min-height: 11px;
+  display: block;
 }
 
-.mid .loc b {
+.mid .loc > b {
   font: 400 40px/1 var(--serif);
   color: var(--on-dark);
   letter-spacing: -.01em;
   min-height: 40px;
+  display: block;
 }
 
 .mid .loc__chg {
@@ -569,7 +581,7 @@
   color: var(--muted-on-light);
   opacity: 1;
   transform: none;
-  transition: opacity .35s ease .68s, transform .45s var(--ease-out) .68s;
+  transition: none;
 }
 
 .is-idle .htag {
