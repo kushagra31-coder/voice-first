@@ -356,7 +356,7 @@ button.chip::after{content:"";position:absolute;inset:-6px -2px}
 (function(){
   function r(i,k){var x=Math.sin(i*12.9898+k*78.233)*43758.5453;return x-Math.floor(x)}
   (function(){
-    var bars='';for(var k=0;k<6;k++)bars+='<g transform="translate(100 100) rotate('+k*60+')"><rect class="b" x="14" y="3" width="60" height="16"/></g>';
+    var bars='';for(var k=0;k<6;k++)bars+='<g transform="translate(100 100) rotate('+k*60+')"><rect class="b" x="12" y="4" width="56" height="20" rx="10"/></g>';
     var svg='<svg viewBox="0 0 200 200" aria-hidden="true"><g class="g" fill="currentColor">'+bars+'</g></svg>';
     var orbs=[].slice.call(document.querySelectorAll('.orb')),lo=[].slice.call(document.querySelectorAll('.mark-loader'));
     orbs.forEach(function(o){o.innerHTML=svg});[].slice.call(document.querySelectorAll('.mark-still')).forEach(function(o){o.innerHTML=svg});
