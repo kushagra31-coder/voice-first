@@ -97,6 +97,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .mid .loc svg{width:22px;height:22px;color:var(--red-2)}
 .mid .loc b{font:400 44px/1 var(--serif);color:var(--on-dark);letter-spacing:-.01em}
 .mid .loc span{font:600 11px/1 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--muted-on-dark)}
+.mid .loc{gap:8px}
+.mid .loc b{font-size:40px}
+.mid .loc__chg{margin-top:8px;color:var(--muted-on-dark);font:600 13px/1 var(--sans)}
+.mid .loc__chg:hover,.mid .loc__chg:focus-visible{color:var(--on-dark)}
 .mark-loader{width:64px;height:64px;color:var(--ink)}
 .mark-loader svg{width:100%;height:100%;display:block}
 .mark-loader .g{transform-origin:100px 100px;animation:mspin 2.4s cubic-bezier(.65,0,.35,1) infinite}
@@ -304,9 +308,9 @@ button.chip::after{content:"";position:absolute;inset:-6px -2px}
       </div>
       <div class="mid mid--c">
           <div class="loc">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
-            <b>Indore</b>
-            <span>MY Hospital</span>
+            <span>Indore</span>
+            <b>MY Hospital</b>
+            <button class="t-link loc__chg" type="button">Change location</button>
           </div>
         </div>
       <div class="dock">
