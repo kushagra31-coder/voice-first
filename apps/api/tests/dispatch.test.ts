@@ -2,7 +2,9 @@ import request from "supertest";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src/app";
 import { config } from "../src/config";
+import { Types } from "mongoose";
 import { Activity } from "../src/models/Activity";
+import { Alert } from "../src/models/Alert";
 import { Donor } from "../src/models/Donor";
 import { resetAndSeed } from "../src/seed/run";
 import { startTestDb, stopTestDb } from "./helpers/db";
@@ -101,6 +103,20 @@ describe("dispatch (B07)", () => {
     const late = await request(createApp()).post(`/api/alerts/${a3!.id}/respond`).send({ response: "yes" });
     expect(late.status).toBe(409);
     expect(late.body.error.code).toBe("INVALID_STATE");
+  });
+
+  it("a donor already helping another request cannot accept a second one", async () => {
+    const res = await request(createApp()).post("/api/requests").send(body());
+    const reqId = res.body.id as string;
+    const alertId = res.body.alerts[0].id as string;
+    const alert = await Alert.findById(alertId);
+    await Donor.updateOne({ _id: alert!.donorId }, { $set: { activeRequestId: new Types.ObjectId() } });
+
+    const r = await request(createApp()).post(`/api/alerts/${alertId}/respond`).send({ response: "yes" });
+    expect(r.status).toBe(409);
+    expect(r.body.error.code).toBe("INVALID_STATE");
+    const after = await request(createApp()).get(`/api/requests/${reqId}`);
+    expect(after.body.confirmedCount).toBe(0);
   });
 
   it("declining puts the donor in a 24 h cooldown", async () => {

@@ -156,6 +156,13 @@ export async function respondToAlert(
   const now = new Date();
 
   if (response === "yes") {
+    // A donor alerted by two requests must not accept both (would be counted twice).
+    if (donor.activeRequestId && !donor.activeRequestId.equals(request._id)) {
+      alert.status = "cancelled";
+      await alert.save();
+      emitAlertUpdated(await toDonorAlertDTO(alert._id));
+      throw new HttpError(409, "INVALID_STATE", "You are already helping with another request");
+    }
     alert.status = "accepted";
     alert.respondedAt = now;
     await alert.save();
