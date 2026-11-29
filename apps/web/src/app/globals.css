@@ -254,18 +254,32 @@
   color: var(--ink);
 }
 
+/* App loader: the bars grow out once, then the whole mark keeps turning 120deg per cycle.
+   A third of a turn looks identical to the start, so the loader can stop at any cycle end
+   and hand over to the static home mark without a visible jump. */
 .mark-loader .g {
   transform-origin: 100px 100px;
-  animation: mspin 2.4s cubic-bezier(.65, 0, .35, 1) infinite;
+  animation: mspin 1.8s cubic-bezier(.65, 0, .35, 1) infinite;
 }
 
 .mark-loader .b {
-  animation: mgrow 2.4s cubic-bezier(.65, 0, .35, 1) infinite;
+  animation: mgrow-in .7s cubic-bezier(.22, 1, .36, 1) both;
 }
 
 @keyframes mspin {
   to {
     transform: rotate(120deg);
+  }
+}
+
+@keyframes mgrow-in {
+  from {
+    opacity: 0;
+    transform: scaleX(.1);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
   }
 }
 
@@ -498,6 +512,18 @@
   border-radius: 8px;
 }
 
+/* while the app boots only the loader mark shows; text and button fade in after it settles */
+.phone--booting .hcta,
+.phone--booting .htag,
+.phone--booting .hbrand {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.hbrand {
+  transition: opacity .5s ease .45s;
+}
+
 .phone--home-idle .bar .brand {
   visibility: hidden;
 }
@@ -505,7 +531,7 @@
 .hmark {
   position: absolute;
   left: 50%;
-  top: clamp(270px, 42.3%, 350px);
+  top: 50%;
   width: 150px;
   height: 150px;
   margin: -75px 0 0 -75px;
@@ -516,7 +542,7 @@
 }
 
 .is-idle .hmark {
-  transform: translateY(-95px) scale(.79) rotate(120deg);
+  transform: translateY(calc(min(420px, 54dvh) / 2 + 28px - 50dvh)) scale(.79) rotate(120deg);
 }
 
 .hcta {
@@ -604,6 +630,10 @@
 
 /* ============ REDUCED MOTION ============ */
 @media (prefers-reduced-motion: reduce) {
+  .mark-loader .g,
+  .mark-loader .b {
+    animation: none;
+  }
   .phone *,
   .phone *::before,
   .phone *::after {

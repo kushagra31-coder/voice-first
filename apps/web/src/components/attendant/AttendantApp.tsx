@@ -21,6 +21,9 @@ type AttendantShellProps = {
   isListening: boolean;
   lastSpoken: string;
   language: Language;
+  /** true until the loader has handed over to the static home mark */
+  booting: boolean;
+  onLoaderCycle?: () => void;
   onFindBlood: () => void;
   onBackHome: () => void;
   onTapMic: () => void;
@@ -43,6 +46,8 @@ function AttendantShell({
   isListening,
   lastSpoken,
   language,
+  booting,
+  onLoaderCycle,
   onFindBlood,
   onBackHome,
   onTapMic,
@@ -53,9 +58,7 @@ function AttendantShell({
   const isIdle = mode === "idle";
 
   const phoneClassName = isHomeOrIdle
-    ? isIdle
-      ? "phone phone--home-idle is-idle"
-      : "phone phone--home-idle"
+    ? `phone phone--home-idle${isIdle ? " is-idle" : ""}${booting ? " phone--booting" : ""}`
     : "phone";
 
   const ariaLabel =
@@ -98,11 +101,17 @@ function AttendantShell({
             />
 
             <div className="hpaper" aria-hidden="true" />
-            <Mark variant="static" className="hmark" ariaLabel="Haan mark" />
+            <Mark
+              variant={booting ? "loader" : "static"}
+              className="hmark"
+              ariaLabel={booting ? "Loading Haan" : "Haan mark"}
+              onCycle={onLoaderCycle}
+            />
             <button
               className="hbrand"
               type="button"
               tabIndex={isIdle ? 0 : -1}
+              inert={booting}
               aria-label={isIdle ? "Haan, back to home" : "Haan"}
               onClick={isIdle ? onBackHome : undefined}
             >
@@ -110,15 +119,15 @@ function AttendantShell({
             </button>
             <div
               className="hcta"
-              inert={isIdle}
-              aria-hidden={isIdle || undefined}
+              inert={isIdle || booting}
+              aria-hidden={isIdle || booting || undefined}
             >
               <Pill onClick={onFindBlood}>Find blood</Pill>
             </div>
             <p
               className="htag"
-              inert={isIdle}
-              aria-hidden={isIdle || undefined}
+              inert={isIdle || booting}
+              aria-hidden={isIdle || booting || undefined}
             >
               One word saves a life.
             </p>
@@ -168,6 +177,35 @@ function AttendantSession() {
   });
 
   const [showHome, setShowHome] = useState(true);
+  const skipBoot = useMemo(() => window.location.hash === "#idle", []);
+
+  // Boot: the loader mark runs until (min 1.4 s) + fonts loaded + hospital resolved (or 3.5 s cap),
+  // then stops at the end of its current turn and simply becomes the home mark.
+  const [minElapsed, setMinElapsed] = useState(skipBoot);
+  const [capElapsed, setCapElapsed] = useState(skipBoot);
+  const [fontsReady, setFontsReady] = useState(skipBoot);
+  const [settled, setSettled] = useState(skipBoot);
+  const reducedMotion = useMemo(
+    () => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    [],
+  );
+
+  useEffect(() => {
+    if (skipBoot) return;
+    const t1 = window.setTimeout(() => setMinElapsed(true), 1400);
+    const t2 = window.setTimeout(() => setCapElapsed(true), 3500);
+    void document.fonts.ready.then(() => setFontsReady(true));
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [skipBoot]);
+
+  const bootReady = minElapsed && fontsReady && (snapshot.context.hospital !== null || capElapsed);
+
+  useEffect(() => {
+    if (bootReady && reducedMotion) setSettled(true); // no animation events without motion
+  }, [bootReady, reducedMotion]);
 
   useEffect(() => {
     if (window.location.hash === "#idle") {
@@ -195,6 +233,10 @@ function AttendantSession() {
       isListening={isListening}
       lastSpoken={lastSpoken}
       language={snapshot.context.language}
+      booting={!settled}
+      onLoaderCycle={() => {
+        if (bootReady) setSettled(true);
+      }}
       onFindBlood={() => setShowHome(false)}
       onBackHome={() => setShowHome(true)}
       onTapMic={tapMic}
@@ -220,6 +262,7 @@ export function AttendantApp() {
         isListening={false}
         lastSpoken=""
         language="hi"
+        booting
         onFindBlood={noop}
         onBackHome={noop}
         onTapMic={noop}

@@ -14,6 +14,8 @@ type MarkProps = {
   active?: boolean;
   className?: string;
   ariaLabel?: string;
+  /** variant="loader": called at the end of every turn (the point where it can stop seamlessly). */
+  onCycle?: () => void;
 };
 
 export function Mark({
@@ -22,6 +24,7 @@ export function Mark({
   active = false,
   className,
   ariaLabel,
+  onCycle,
 }: MarkProps) {
   const barRefs = useRef<Array<SVGRectElement | null>>([]);
   const levelRef = useRef(level);
@@ -96,7 +99,11 @@ export function Mark({
   return (
     <div className={mergedClass} role="img" aria-label={ariaLabel ?? defaultLabel}>
       <svg viewBox="0 0 200 200" aria-hidden="true">
-        <g className="g" fill="currentColor">
+        <g
+          className="g"
+          fill="currentColor"
+          onAnimationIteration={variant === "loader" ? onCycle : undefined}
+        >
           {ANGLES.map((angle, i) => {
             let style: CSSProperties | undefined;
             if (variant === "loader") {
