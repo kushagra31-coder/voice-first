@@ -231,31 +231,32 @@ button.chip::after{content:"";position:absolute;inset:-6px -2px}
 .cap button:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
 
 /* paper that extends below the idle card in the home state (bottom edge 560 → 420) */
-.hpaper{position:absolute;left:0;right:0;top:0;height:560px;background:var(--paper);border-radius:0 0 var(--r-top) var(--r-top);z-index:0;
+.hpaper{position:absolute;left:0;right:0;top:0;height:780px;background:var(--paper);border-radius:0 0 var(--r-top) var(--r-top);z-index:0;
   transform:translateY(0);transition:transform .7s var(--ease) .1s}
-.is-idle .hpaper{transform:translateY(-140px);transition:transform .75s var(--ease) .05s}
+.is-idle .hpaper{transform:translateY(-360px);transition:transform .75s var(--ease) .05s}
 
 /* the wordmark is ONE element: 124px at centre → 30px in the top bar */
 .hbrand{all:unset;position:absolute;left:50%;top:44px;z-index:4;color:var(--ink);transform:translate(-50%,-50%);cursor:default}
 .is-idle .hbrand{cursor:pointer}
 .hbrand{font:400 30px/1 var(--serif);letter-spacing:-.01em;white-space:nowrap}
 .bar .brand{visibility:hidden}
-.hmark{position:absolute;left:50%;top:290px;width:150px;height:150px;margin:-75px 0 0 -75px;z-index:3;color:var(--ink);pointer-events:none;transition:transform .8s var(--ease) .05s}
+.hmark{position:absolute;left:50%;top:330px;width:150px;height:150px;margin:-75px 0 0 -75px;z-index:3;color:var(--ink);pointer-events:none;transition:transform .8s var(--ease) .05s}
 .hmark svg{width:100%;height:100%;display:block}
-.is-idle .hmark{transform:translateY(-55px) scale(.79) rotate(120deg)}
+.is-idle .hmark{transform:translateY(-95px) scale(.79) rotate(120deg)}
 .hbrand:focus-visible{outline:2px solid var(--ink);outline-offset:8px}
 
-.hcta{position:absolute;left:14px;right:14px;top:596px;z-index:2;display:flex;
+.hcta{position:absolute;left:78px;right:78px;top:692px;z-index:2;display:flex;
   opacity:1;transform:none;transition:opacity .35s ease .6s,transform .45s var(--ease-out) .6s}
-.htag{position:absolute;left:0;right:0;top:698px;z-index:2;text-align:center;font:400 22px/1.1 var(--serif);color:var(--muted-on-dark);
+.htag{position:absolute;left:0;right:0;top:632px;z-index:2;text-align:center;font:400 22px/1.1 var(--serif);color:var(--muted-on-light);
   opacity:1;transform:none;transition:opacity .35s ease .68s,transform .45s var(--ease-out) .68s}
-.is-idle .hcta,.is-idle .htag{opacity:0;transform:translateY(12px);transition:opacity .2s ease 0s,transform .25s ease 0s}
+.is-idle .htag{opacity:0;transform:translateY(12px);transition:opacity .2s ease 0s,transform .25s ease 0s}
+.is-idle .hcta{opacity:0;transform:none;transition:opacity .45s ease .5s}
 
 /* idle layer: hidden at home, rises in after the wordmark settles */
 .phone .mid,.phone .dock{position:relative;z-index:2}
 .bar>*,.top__body,.orb,.mid,.dock{opacity:0;transform:translateY(10px);transition:opacity .18s ease 0s,transform .18s ease 0s}
 .is-idle .bar>*,.is-idle .top__body,.is-idle .orb,.is-idle .mid,.is-idle .dock{opacity:1;transform:none;transition:opacity .5s ease var(--d,.4s),transform .55s var(--ease-out) var(--d,.4s)}
-.is-idle .bar>*{--d:.42s}.is-idle .top__body{--d:.48s}.is-idle .orb{--d:.52s}.is-idle .mid{--d:.56s}.is-idle .dock{--d:.64s}
+.is-idle .bar>*{--d:.42s}.is-idle .top__body{--d:.48s}.is-idle .orb{--d:.52s}.is-idle .mid{--d:.56s}.is-idle .dock{--d:.5s}
 
 @media (prefers-reduced-motion:reduce){
   .phone *{transition-property:opacity!important;transition-duration:.2s!important;transition-delay:0s!important}
