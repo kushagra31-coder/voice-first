@@ -100,6 +100,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .mid .big-dark{font:400 76px/.85 var(--serif);color:var(--on-dark);letter-spacing:-.02em}
 .mid .sub-dark{font:400 22px/1 var(--serif);color:var(--on-dark)}
 
+
+.mid .sent{font:400 30px/1.6 var(--serif);color:var(--on-dark);max-width:300px;text-wrap:balance}
+.sent select,.sent input{appearance:none;-webkit-appearance:none;field-sizing:content;min-width:1ch;border:0;border-bottom:2px dashed var(--red-2);border-radius:0;background:rgba(229,64,43,.14);color:#fff;font:inherit;padding:0 6px;margin:0 1px;cursor:pointer;text-align:center;text-align-last:center;vertical-align:baseline}
+.sent select:focus-visible,.sent input:focus-visible{outline:2px solid var(--red-2);outline-offset:2px;border-bottom-style:solid}
+.sent option{font:16px var(--sans);color:#141414}
+.mid .hint{font:400 12px/1 var(--sans);color:var(--muted-on-dark)}
+
 /* ============ CHIPS ============ */
 .chip{position:relative;display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 15px;border-radius:999px;
   font:600 14px/1 var(--sans);border:1.5px solid transparent;white-space:nowrap}
@@ -342,7 +349,7 @@ button.chip::after{content:"";position:absolute;inset:-6px -2px}
 
     <!-- 04 CONFIRMING -->
     <figure class="shot">
-      <figcaption><b>04</b>Confirming <span>read-back, tap a chip to fix</span></figcaption>
+      <figcaption><b>04</b>Confirming <span>one sentence, tap a word to change</span></figcaption>
       <section class="phone" aria-label="Confirming">
         <div class="top">
           <header class="bar">
@@ -357,13 +364,12 @@ button.chip::after{content:"";position:absolute;inset:-6px -2px}
         </div>
         <div class="mid mid--c">
           <p class="kick">Is this correct?</p>
-          <p class="big-dark" aria-label="O negative">O−</p>
-          <p class="sub-dark">O negative</p>
-          <div class="chips">
-            <button class="chip chip--fill" aria-label="Edit units: 2">2 units <svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button>
-            <button class="chip chip--fill" aria-label="Edit component: Whole blood">Whole blood <svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button>
-            <button class="chip chip--fill" aria-label="Edit slip: 4821">Slip 4821 <svg class="ic" aria-hidden="true"><use href="#i-pencil"/></svg></button>
-          </div>
+          <p class="sent">Alert donors for
+            <select aria-label="Units"><option>1</option><option selected>2</option><option>3</option><option>4</option><option>5</option></select> units of
+            <select aria-label="Blood group"><option>A positive</option><option>A negative</option><option>B positive</option><option>B negative</option><option>AB positive</option><option>AB negative</option><option>O positive</option><option selected>O negative</option></select>
+            <select aria-label="Component"><option selected>whole blood</option><option>platelets</option><option>plasma</option></select>, slip
+            <input aria-label="Slip number" value="4821" inputmode="numeric" size="4"></p>
+          <p class="hint">Tap any highlighted word to change it</p>
         </div>
         <div class="dock">
           <div class="split">
