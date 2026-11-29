@@ -218,6 +218,11 @@ button.chip::after{content:"";position:absolute;inset:-6px -2px}
 .pill .ic{width:20px;height:20px}
 .pill--dark{background:transparent;color:var(--on-dark);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
 .dock .round{border-radius:16px}
+
+/* ============ TOP BAR: icon-only, Haan wordmark ============ */
+.brand{font:400 30px/1 var(--serif);letter-spacing:-.01em;color:var(--ink)}
+.bare{background:transparent!important;box-shadow:none!important;border:0;color:var(--ink)}
+.lang.bare{padding:0 4px;min-width:40px}
 </style>
 </head>
 <body>
@@ -361,8 +366,8 @@ button.chip::after{content:"";position:absolute;inset:-6px -2px}
       <div class="stage stage--light">
         <p class="lab">Top row · hospital pill &amp; language chip</p>
         <div class="inline">
-          <span class="hosp t-light"><i></i>MY Hospital</span>
-          <button class="lang t-light" aria-label="Language: Hindi">HI</button>
+          <span class="brand">Haan</span>
+          <button class="lang bare" aria-label="Language: Hindi">HI</button>
           <button class="lang t-light is-pressed" aria-label="Language: Hindi (pressed)">HI</button>
         </div>
       </div>
@@ -410,7 +415,7 @@ button.chip::after{content:"";position:absolute;inset:-6px -2px}
       <div class="stage stage--light">
         <p class="lab">Light · default / pressed / focus</p>
         <div class="inline">
-          <button class="round round--sm t-light" aria-label="Back"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
+          <button class="round round--sm bare" aria-label="Back"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
           <button class="round round--sm t-light is-pressed" aria-label="Settings (pressed)"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg></button>
           <button class="round round--sm t-light is-focus" aria-label="Back (focus)"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
           <button class="round t-light" aria-label="Add"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg></button>
