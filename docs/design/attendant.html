@@ -195,6 +195,12 @@ button.chip::after{content:"";position:absolute;inset:-6px -2px}
 .shot figcaption b{font:400 32px/1 var(--serif);color:var(--ink)}
 .shot figcaption span{font-weight:400;color:#4d4d4d}
 @media (max-width:420px){.page{padding:32px 0 64px}.hero{padding:0 16px}.hero h1{font-size:56px}.shots{gap:56px 0}.shot figcaption{padding:0 16px}}
+
+/* ============ D · EDITORIAL BUTTONS ============ */
+.pill{border-radius:18px;height:64px;padding:0 20px;font:400 28px/1 var(--serif);letter-spacing:.2px}
+.pill .ic{width:20px;height:20px}
+.pill--dark{background:transparent;color:var(--on-dark);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.dock .round{border-radius:16px}
 </style>
 </head>
 <body>
@@ -248,7 +254,7 @@ button.chip::after{content:"";position:absolute;inset:-6px -2px}
         </div>
         <div class="dock">
           <button class="round t-dark" aria-label="Type instead"><svg class="ic" aria-hidden="true"><use href="#i-keyboard"/></svg></button>
-          <button class="pill"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>Tap to speak</button>
+          <button class="pill">Tap to speak</button>
           <button class="round t-dark" aria-label="Language: Hindi">HI</button>
         </div>
       </section>
@@ -311,7 +317,7 @@ button.chip::after{content:"";position:absolute;inset:-6px -2px}
         </div>
         <div class="dock">
           <button class="round t-dark" aria-label="Type instead"><svg class="ic" aria-hidden="true"><use href="#i-keyboard"/></svg></button>
-          <button class="pill"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>Answer</button>
+          <button class="pill">Answer</button>
           <button class="round t-dark" aria-label="Language: Hindi">HI</button>
         </div>
       </section>
@@ -345,7 +351,7 @@ button.chip::after{content:"";position:absolute;inset:-6px -2px}
         </div>
         <div class="dock">
           <div class="split">
-            <button class="pill"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>Yes</button>
+            <button class="pill">Yes</button>
             <button class="pill pill--dark">No</button>
           </div>
         </div>
