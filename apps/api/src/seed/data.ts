@@ -1,7 +1,9 @@
 import type { BloodGroup, Language } from "@app/shared";
 import type { LatLng } from "../lib/geo";
 
-// Filled in B02 (docs/tasks/backend/B02-seed.md). Keep these exported names and types.
+// Demo seed (B02): 5 Indore hospitals + 15 donors. All phone numbers are fake.
+// Donor positions are offsets in km from MY Hospital, so the demo funnel for
+// MY Hospital + O- is always 5 in city / 4 within 5 km / 3 eligible / 3 alerted.
 
 export const MY_HOSPITAL_CENTER: LatLng = { lat: 22.7146, lng: 75.8813 };
 
@@ -26,5 +28,77 @@ export type DonorSeed = {
   language: Language;
 };
 
-export const hospitalSeeds: HospitalSeed[] = [];
-export const donorSeeds: DonorSeed[] = [];
+export const hospitalSeeds: HospitalSeed[] = [
+  {
+    slug: "my-hospital",
+    name: "MY Hospital",
+    city: "Indore",
+    address: "M.G. Road, Indore",
+    lat: 22.7146,
+    lng: 75.8813,
+    bloodBankPhone: "+910000000001",
+    backupContacts: [
+      { name: "Arjun (NSS, Holkar Science College)", phone: "+910000000101", bloodGroup: "O-" },
+      { name: "Meera (Indore Blood Donors Club)", phone: "+910000000102", bloodGroup: "O-" },
+      { name: "Sahil (Red Cross volunteer)", phone: "+910000000103", bloodGroup: "B+" },
+    ],
+  },
+  {
+    slug: "bombay-hospital",
+    name: "Bombay Hospital",
+    city: "Indore",
+    address: "Ring Road, Scheme No. 94, Indore",
+    lat: 22.7533,
+    lng: 75.9049,
+    bloodBankPhone: "+910000000002",
+    backupContacts: [],
+  },
+  {
+    slug: "chl-hospital",
+    name: "CHL Hospital",
+    city: "Indore",
+    address: "A.B. Road, LIG Square, Indore",
+    lat: 22.7368,
+    lng: 75.8905,
+    bloodBankPhone: "+910000000003",
+    backupContacts: [],
+  },
+  {
+    slug: "choithram-hospital",
+    name: "Choithram Hospital",
+    city: "Indore",
+    address: "Manik Bagh Road, Indore",
+    lat: 22.6930,
+    lng: 75.8452,
+    bloodBankPhone: "+910000000004",
+    backupContacts: [],
+  },
+  {
+    slug: "aurobindo-hospital",
+    name: "Sri Aurobindo Hospital",
+    city: "Indore",
+    address: "Indore-Ujjain Highway, Indore",
+    lat: 22.7946,
+    lng: 75.8420,
+    bloodBankPhone: "+910000000005",
+    backupContacts: [],
+  },
+];
+
+export const donorSeeds: DonorSeed[] = [
+  { name: "Rahul Verma", phone: "+919000000001", bloodGroup: "O-", northKm: 0.8, eastKm: 0.9, lastDonatedDaysAgo: 200, language: "hi" },
+  { name: "Priya Patil", phone: "+919000000002", bloodGroup: "O-", northKm: -2.0, eastKm: 1.9, lastDonatedDaysAgo: 120, language: "mr" },
+  { name: "Imran Sheikh", phone: "+919000000003", bloodGroup: "O-", northKm: 3.0, eastKm: -2.5, lastDonatedDaysAgo: 95, language: "hi" },
+  { name: "Neha Joshi", phone: "+919000000004", bloodGroup: "O-", northKm: 1.0, eastKm: 1.1, lastDonatedDaysAgo: 40, language: "hi" },
+  { name: "Sneha Jain", phone: "+919000000005", bloodGroup: "O-", northKm: 6.0, eastKm: 6.0, lastDonatedDaysAgo: 300, language: "gu" },
+  { name: "Amit Yadav", phone: "+919000000006", bloodGroup: "B+", northKm: 0.5, eastKm: -0.5, lastDonatedDaysAgo: 150, language: "hi" },
+  { name: "Kavita Sharma", phone: "+919000000007", bloodGroup: "B+", northKm: -1.5, eastKm: -1.0, lastDonatedDaysAgo: 30, language: "hi" },
+  { name: "Rohit Gupta", phone: "+919000000008", bloodGroup: "B+", northKm: 2.0, eastKm: 2.0, lastDonatedDaysAgo: null, language: "en" },
+  { name: "Pooja Rathore", phone: "+919000000009", bloodGroup: "A+", northKm: -0.6, eastKm: 0.8, lastDonatedDaysAgo: 100, language: "hi" },
+  { name: "Sandeep Chauhan", phone: "+919000000010", bloodGroup: "A+", northKm: 4.0, eastKm: 0.5, lastDonatedDaysAgo: 180, language: "hi" },
+  { name: "Mohit Solanki", phone: "+919000000011", bloodGroup: "O+", northKm: 1.2, eastKm: -0.4, lastDonatedDaysAgo: 365, language: "gu" },
+  { name: "Anjali Desai", phone: "+919000000012", bloodGroup: "O+", northKm: -3.0, eastKm: -3.0, lastDonatedDaysAgo: 92, language: "gu" },
+  { name: "Farhan Qureshi", phone: "+919000000013", bloodGroup: "AB+", northKm: 0.3, eastKm: 1.5, lastDonatedDaysAgo: null, language: "hi" },
+  { name: "Ritu Malviya", phone: "+919000000014", bloodGroup: "A-", northKm: -2.2, eastKm: 0.4, lastDonatedDaysAgo: 210, language: "mr" },
+  { name: "Vivek Tiwari", phone: "+919000000015", bloodGroup: "B-", northKm: 2.5, eastKm: -1.0, lastDonatedDaysAgo: 130, language: "en" },
+];
