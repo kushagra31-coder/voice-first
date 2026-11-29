@@ -178,18 +178,12 @@ export function useAttendant({ api, hospitalSlug = null, voice = true }: UseAtte
         send({ type: "HOSPITALS_LOADED", hospitals });
         const fromQr = hospitalSlug ? hospitals.find((h) => h.slug === hospitalSlug) ?? null : null;
 
-        const pos = await new Promise<GeolocationPosition | null>((resolve) => {
-          if (!("geolocation" in navigator)) return resolve(null);
-          navigator.geolocation.getCurrentPosition(resolve, () => resolve(null), { enableHighAccuracy: true, timeout: 8000 });
-        });
-        if (!alive) return;
-        const location = pos ? { lat: pos.coords.latitude, lng: pos.coords.longitude } : null;
-        push("api", location ? `GPS ${location.lat.toFixed(4)}, ${location.lng.toFixed(4)}` : "GPS unavailable/denied");
-
-        let hospital = fromQr;
-        if (!hospital && location) hospital = (await api.nearestHospital(location.lat, location.lng)).hospital;
-        if (!hospital && env.demoMode && location) hospital = hospitals[0] ?? null; // demo: anywhere works
-        send({ type: "HOSPITAL_RESOLVED", hospital, gpsDenied: !location && !fromQr, location });
+        // PLACEHOLDER (for now): no GPS prompt. Hospital = QR link (?h=slug), else the first hospital.
+        // TODO: ask for GPS only after "Find blood" is tapped (nearest hospital + 500 m location check) in the final build.
+        const location: { lat: number; lng: number } | null = null;
+        push("api", "GPS skipped (placeholder hospital)");
+        const hospital = fromQr ?? hospitals[0] ?? null;
+        send({ type: "HOSPITAL_RESOLVED", hospital, gpsDenied: false, location });
       } catch (e) {
         push("error", `hospital lookup failed: ${(e as Error).message}`);
         send({ type: "HOSPITAL_RESOLVED", hospital: null, gpsDenied: true, location: null });
