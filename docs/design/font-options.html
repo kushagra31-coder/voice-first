@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Font options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Mukta:wght@400;600;700&family=Bodoni+Moda:opsz,wght@6..96,400;6..96,500&family=Hind:wght@400;600&family=Fraunces:opsz,wght@9..144,300;9..144,400&family=Poppins:wght@400;500;600&family=Gloock&family=Newsreader:opsz,wght@6..72,400;6..72,500&family=Noto+Sans+Devanagari:wght@400;600&family=Playfair+Display:wght@400;500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#F2F1EF;--ink:#141414;--charcoal:#232323;--card:#2E2E2E;--on-dark:#EDEDED;--muted:#A8A8A8;--red:#E5402B}
+*{box-sizing:border-box;margin:0}
+body{background:#DCDAD6;font-family:Mukta,sans-serif;padding:28px 16px;color:var(--ink)}
+h1{font:400 52px/1 "Instrument Serif",serif;margin-bottom:6px}
+.lead{max-width:640px;color:#555;margin-bottom:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+.opt{border-radius:26px;overflow:hidden;background:var(--charcoal)}
+.top{background:var(--paper);border-radius:0 0 30px 30px;padding:18px 18px 22px;text-align:center}
+.hosp{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#6a6a6a;margin-bottom:6px}
+.big{font-size:104px;line-height:.95;color:var(--ink)}
+.sub{font-size:22px;margin-top:2px}
+.meta{font-size:15px;margin-top:8px;color:#444}
+.body{padding:16px 18px 18px;color:var(--on-dark)}
+.body h3{font-size:26px;font-weight:400;margin-bottom:6px}
+.body p{font-size:14px;color:var(--muted);margin-bottom:10px}
+.hi{font-size:17px;color:var(--on-dark);margin-bottom:14px}
+.row{display:flex;gap:10px}
+.btn{flex:1;height:54px;border-radius:16px;display:grid;place-items:center;font-size:26px;background:var(--red);color:#fff}
+.btn.o{background:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25);color:var(--on-dark)}
+.tag{padding:12px 18px;background:#1a1a1a;color:#bbb;font:600 13px Mukta,sans-serif;letter-spacing:.04em}
+.tag b{color:#fff;font-size:15px}
+.cur{outline:2px solid var(--red);outline-offset:3px}
+</style></head>
+<body>
+<h1>Font options</h1>
+<p class="lead">Each card: a display serif for the big numbers and button labels + one sans that also covers Devanagari (for the Hindi transcript). Two families only, as the performance rules allow.</p>
+<div class="grid">
+
+<section class="opt cur" style="--d:'Instrument Serif';--s:Mukta">
+ <div class="tag"><b>1 · Instrument Serif + Mukta</b> &nbsp;(current)</div>
+ <div class="top"><div class="hosp" style="font-family:var(--s)">MY Hospital · Indore</div><div class="big" style="font-family:var(--d)">O−</div><div class="sub" style="font-family:var(--d)">O negative</div><div class="meta" style="font-family:var(--s)">2 units · Whole blood · Slip 4821</div></div>
+ <div class="body"><h3 style="font-family:var(--d)">Is this correct?</h3><p style="font-family:var(--s)">Say yes to alert donors within 5 km.</p><div class="hi" style="font-family:var(--s)">दो यूनिट ओ नेगेटिव चाहिए</div><div class="row"><div class="btn" style="font-family:var(--d)">Yes</div><div class="btn o" style="font-family:var(--d)">No</div></div></div>
+</section>
+
+<section class="opt">
+ <div class="tag"><b>2 · Bodoni Moda + Hind</b> — high-contrast fashion serif</div>
+ <div class="top"><div class="hosp" style="font-family:Hind">MY Hospital · Indore</div><div class="big" style="font-family:'Bodoni Moda';font-weight:400">O−</div><div class="sub" style="font-family:'Bodoni Moda'">O negative</div><div class="meta" style="font-family:Hind">2 units · Whole blood · Slip 4821</div></div>
+ <div class="body"><h3 style="font-family:'Bodoni Moda'">Is this correct?</h3><p style="font-family:Hind">Say yes to alert donors within 5 km.</p><div class="hi" style="font-family:Hind">दो यूनिट ओ नेगेटिव चाहिए</div><div class="row"><div class="btn" style="font-family:'Bodoni Moda'">Yes</div><div class="btn o" style="font-family:'Bodoni Moda'">No</div></div></div>
+</section>
+
+<section class="opt">
+ <div class="tag"><b>3 · Fraunces + Poppins</b> — soft, warm, friendly</div>
+ <div class="top"><div class="hosp" style="font-family:Poppins">MY Hospital · Indore</div><div class="big" style="font-family:Fraunces;font-weight:300">O−</div><div class="sub" style="font-family:Fraunces">O negative</div><div class="meta" style="font-family:Poppins">2 units · Whole blood · Slip 4821</div></div>
+ <div class="body"><h3 style="font-family:Fraunces">Is this correct?</h3><p style="font-family:Poppins">Say yes to alert donors within 5 km.</p><div class="hi" style="font-family:Poppins">दो यूनिट ओ नेगेटिव चाहिए</div><div class="row"><div class="btn" style="font-family:Fraunces">Yes</div><div class="btn o" style="font-family:Fraunces">No</div></div></div>
+</section>
+
+<section class="opt">
+ <div class="tag"><b>4 · Playfair Display + Mukta</b> — classic editorial</div>
+ <div class="top"><div class="hosp" style="font-family:Mukta">MY Hospital · Indore</div><div class="big" style="font-family:'Playfair Display'">O−</div><div class="sub" style="font-family:'Playfair Display'">O negative</div><div class="meta" style="font-family:Mukta">2 units · Whole blood · Slip 4821</div></div>
+ <div class="body"><h3 style="font-family:'Playfair Display'">Is this correct?</h3><p style="font-family:Mukta">Say yes to alert donors within 5 km.</p><div class="hi" style="font-family:Mukta">दो यूनिट ओ नेगेटिव चाहिए</div><div class="row"><div class="btn" style="font-family:'Playfair Display'">Yes</div><div class="btn o" style="font-family:'Playfair Display'">No</div></div></div>
+</section>
+
+<section class="opt">
+ <div class="tag"><b>5 · Gloock + Noto Sans Devanagari</b> — chunky, confident</div>
+ <div class="top"><div class="hosp" style="font-family:'Noto Sans Devanagari'">MY Hospital · Indore</div><div class="big" style="font-family:Gloock">O−</div><div class="sub" style="font-family:Gloock">O negative</div><div class="meta" style="font-family:'Noto Sans Devanagari'">2 units · Whole blood · Slip 4821</div></div>
+ <div class="body"><h3 style="font-family:Gloock">Is this correct?</h3><p style="font-family:'Noto Sans Devanagari'">Say yes to alert donors within 5 km.</p><div class="hi" style="font-family:'Noto Sans Devanagari'">दो यूनिट ओ नेगेटिव चाहिए</div><div class="row"><div class="btn" style="font-family:Gloock">Yes</div><div class="btn o" style="font-family:Gloock">No</div></div></div>
+</section>
+
+<section class="opt">
+ <div class="tag"><b>6 · Newsreader + Hind</b> — calm, readable, newspaper</div>
+ <div class="top"><div class="hosp" style="font-family:Hind">MY Hospital · Indore</div><div class="big" style="font-family:Newsreader;font-weight:400">O−</div><div class="sub" style="font-family:Newsreader">O negative</div><div class="meta" style="font-family:Hind">2 units · Whole blood · Slip 4821</div></div>
+ <div class="body"><h3 style="font-family:Newsreader">Is this correct?</h3><p style="font-family:Hind">Say yes to alert donors within 5 km.</p><div class="hi" style="font-family:Hind">दो यूनिट ओ नेगेटिव चाहिए</div><div class="row"><div class="btn" style="font-family:Newsreader">Yes</div><div class="btn o" style="font-family:Newsreader">No</div></div></div>
+</section>
+
+<section class="opt">
+ <div class="tag"><b>7 · Space Grotesk + Noto Sans Devanagari</b> — modern tech, no serif</div>
+ <div class="top"><div class="hosp" style="font-family:'Noto Sans Devanagari'">MY Hospital · Indore</div><div class="big" style="font-family:'Space Grotesk';font-weight:500;letter-spacing:-.04em">O−</div><div class="sub" style="font-family:'Space Grotesk'">O negative</div><div class="meta" style="font-family:'Noto Sans Devanagari'">2 units · Whole blood · Slip 4821</div></div>
+ <div class="body"><h3 style="font-family:'Space Grotesk'">Is this correct?</h3><p style="font-family:'Noto Sans Devanagari'">Say yes to alert donors within 5 km.</p><div class="hi" style="font-family:'Noto Sans Devanagari'">दो यूनिट ओ नेगेटिव चाहिए</div><div class="row"><div class="btn" style="font-family:'Space Grotesk';font-weight:500">Yes</div><div class="btn o" style="font-family:'Space Grotesk';font-weight:500">No</div></div></div>
+</section>
+
+</div></body></html>
