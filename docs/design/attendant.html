@@ -101,9 +101,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .mid .sub-dark{font:400 22px/1 var(--serif);color:var(--on-dark)}
 
 
-.mid .sent{font:400 30px/1.6 var(--serif);color:var(--on-dark);max-width:300px;text-wrap:balance}
-.sent select,.sent input{appearance:none;-webkit-appearance:none;field-sizing:content;min-width:1ch;border:0;border-bottom:2px dashed var(--red-2);border-radius:0;background:rgba(229,64,43,.14);color:#fff;font:inherit;padding:0 6px;margin:0 1px;cursor:pointer;text-align:center;text-align-last:center;vertical-align:baseline}
-.sent select:focus-visible,.sent input:focus-visible{outline:2px solid var(--red-2);outline-offset:2px;border-bottom-style:solid}
+.top--confirm{flex-basis:290px}
+.mid .sent{font:400 23px/2.05 var(--serif);color:var(--on-dark);max-width:310px}
+.sent select,.sent input{appearance:none;-webkit-appearance:none;field-sizing:content;min-width:1ch;border:0;border-radius:12px;background-color:var(--paper);color:var(--ink);font:500 20px/1 var(--sans);height:34px;padding:0 10px;margin:0 2px;cursor:pointer;text-align:center;text-align-last:center;vertical-align:middle}
+.sent select{padding-right:28px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E5402B' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 8px center;background-size:14px}
+.sent select:focus-visible,.sent input:focus-visible{outline:2px solid var(--red-2);outline-offset:2px}
 .sent option{font:16px var(--sans);color:#141414}
 .mid .hint{font:400 12px/1 var(--sans);color:var(--muted-on-dark)}
 
@@ -351,7 +353,7 @@ button.chip::after{content:"";position:absolute;inset:-6px -2px}
     <figure class="shot">
       <figcaption><b>04</b>Confirming <span>one sentence, tap a word to change</span></figcaption>
       <section class="phone" aria-label="Confirming">
-        <div class="top">
+        <div class="top top--confirm">
           <header class="bar">
             <button class="round round--sm bare" aria-label="Back"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg></button>
             <span class="brand">Haan</span>
