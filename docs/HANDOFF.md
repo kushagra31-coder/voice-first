@@ -1,6 +1,7 @@
 # Session handoff — Haan (Adarsh frontend/lead · Kushagra backend + voice engine)
 
-_Last updated: Mon 30 Nov 2026, afternoon · read this first, top to bottom._
+_Last updated: Mon 30 Nov 2026, evening · read this first, top to bottom._
+_Branch with the newest work: `feat/A07b-dispatch-closed-screens` (pushed, NOT merged yet; merge it first, see section 3)._
 _Deadline: Mon 30 Nov 11:59 PM IST. Internal submit target: **20:00 Mon 30 Nov**._
 
 ## 0. Who does what from now (changed today by Adarsh)
@@ -19,8 +20,9 @@ Rules that still apply to Kushagra inside the voice folders: do not edit existin
 | Voice engine, parser, state machine, copy, API/socket clients, mock | ✅ merged. **337 web tests** (`npm test -w apps/web`) |
 | Backend B01–B10 | ✅ merged (PR #5). 55 API tests |
 | Attendant UI: Boot → Home → Idle → **Listening** → **Confirming** | ✅ built (this PR) |
-| Attendant UI: Clarifying (own screen), **Dispatching, Closed** | ⏳ not built. After Yes the app shows a plain text placeholder (`TODO(A07a-2)` in `AttendantApp.tsx`) |
-| Donor alert page, donor join, blood-bank console | ⏳ not designed, not built |
+| Attendant UI: **Clarifying, Dispatching, Closed** | ✅ built on `feat/A07b-dispatch-closed-screens` (built by the agy worker, reviewed + fixed by Adarsh's Claude). 365 web tests, `tsc` clean |
+| Donor join `/donor/join` | ✅ merged + live (mock API, not linked from home) |
+| Donor alert page `/donor/[alertId]`, blood-bank console `/console` | ⏳ not designed, not built |
 | PWA (A08), performance (A09), final deploy + video + deck (A10) | ⏳ not started |
 | Cloudflare (frontend, mock API) | ✅ live: https://haan.adarzhpawar.workers.dev (section 6) |
 
@@ -39,8 +41,14 @@ Rules that still apply to Kushagra inside the voice folders: do not edit existin
 - Parser: a bare "blood / khoon / खून / bottle / बोतल" with a clear blood group and no platelets/plasma word means whole blood (`inferWholeBlood`). "blood group" does not count.
 - `useAttendant`: session token so a late callback of an old mic session can no longer kill the new session's mic; silence/`no-speech` now re-asks instead of going dead; `submitText` for typed answers; in dev every `push()` is also `console.debug`.
 
+**Added after that (branch `feat/A07b-dispatch-closed-screens`)**
+- **Question-only grey box (Adarsh's decision):** on Listening and Clarifying the grey card shows ONLY the sentence the assistant is speaking (`lastSpoken` from `useAttendant`, so screen and voice always match, in the chosen language), centred, large serif (`ClarifyingCard.tsx`, `.clr-q`). No "Transcript/LIVE" header, no live words, no tap-option buttons, no summary chips. `TranscriptCard.tsx` was deleted. The typing (keyboard) mode shows the input under the question. `ClarifyingCard` still has an optional `showOptions` prop with tap buttons (blood group, units, component, slip), currently unused: nothing is shown when the mic is blocked except the keyboard button. Decide whether to bring a fallback back.
+- **Dispatching** (`DispatchTop.tsx`, `DispatchCard.tsx`, `PhoneShareCard.tsx`): 5 km radar with donor dots, "1 of 2 confirmed", live donor list with status chips (Alerted/Called/Coming/Arrived/Donated/Declined/Not needed), share-phone card via CardSwap, "Call blood bank" pill. **Closed** (`ClosedTop.tsx`, `ClosedCard.tsx`): green check, "2 donors on the way", elapsed time, donors with Call links, "New request" resets to idle. Pure helpers are in `features/attendant/viewModel.ts` (+11 tests).
+- Mock API now uses `autoAccept: true` in `lib/get-api.ts` so `?mock=1` (and the Cloudflare demo) simulate donors accepting (~8 s, then every 4 s) and the request closes by itself.
+
 ## 3. Do this first next session
 
+0. Open the PR for `feat/A07b-dispatch-closed-screens`, check CI, squash-merge, then redeploy Cloudflare (section 6). Before that: look at all new screens once with your own eyes at phone width (`?mock=1&h=my-hospital`); Adarsh said the first version was "quite good" and wants to tweak further.
 1. `git checkout main && git pull && npm install`
 2. `npm run build -w apps/web` (regenerates `.next/types`; without it `tsc` says `LayoutProps` not found).
 3. `gh pr list -R kushagra31-coder/voice-first`
@@ -57,7 +65,7 @@ Rules that still apply to Kushagra inside the voice folders: do not edit existin
 
 ## 5. Adarsh: next UI steps (in order)
 
-1. Dispatching + Closed screens (live donors list, "1 of 2 confirmed", close) — designs in `docs/design/attendant.html`.
+1. Tweak Clarifying/Dispatching/Closed with Adarsh (he reviews visually and gives feedback). Also apply the "question only" rule to the Dispatching phone-number prompt if wanted. Link `/donor/join` from the home screen.
 2. C3 live test: `/` against the real API without `?mock=1` (`docker compose up --build`): create request → 3 alerts → accept ×2 → `fulfilled`.
 3. Donor alert page `/donor/[alertId]`, `/donor/join`, `/console`: mockups first (UI gate, AGENTS.md §4).
 4. A08 PWA, A09 performance (first-load JS ~236 KB gz vs 130 KB budget; the filter-blur transitions are a known deviation from "transform/opacity only"), A10 ship: demo video ≤3 min, text-only deck PDF, submit.
@@ -74,6 +82,14 @@ Rules that still apply to Kushagra inside the voice folders: do not edit existin
 - `NEXT_EXPORT=1` makes `next.config.ts` build a static site and drops `cacheComponents`/`partialPrefetching` (not allowed in export mode). The Docker/standalone build is unchanged.
 - Wrangler turned `pages project create` into a Worker named `haan`; there is no classic Pages project. Do not run `wrangler pages ...` from the repo root (it refuses in a workspace).
 - When the real API is live (B11): rebuild with `NEXT_PUBLIC_API_URL=https://<api-host>` and without `NEXT_PUBLIC_MOCK`, then `wrangler deploy`.
+
+## 6b. Known issues / gotchas found today
+
+- **`npm run dev` only (not production):** after Yes the request is sometimes never sent (stuck on "Alerting donors…", `createRequest` actor never runs). The static production build works. Suspected cause: React Strict Mode double-mount stopping/restarting the XState actor; not confirmed. Verify new dispatch work on a production export (`NEXT_EXPORT=1 NEXT_PUBLIC_MOCK=true npm run build -w apps/web`, then serve `apps/web/out`), or investigate (`useAttendant` start/stop effect).
+- Dev hydration warning `<p>` inside `<p>` is back (probably in an agy-built component); find with the browser console and fix.
+- Port 3000 may be held by a stale server; check `Get-NetTCPConnection -LocalPort 3000` before debugging "stale" UI. `npm run dev:web` failed in Git Bash (exit 127); use PowerShell `npm.cmd run dev -w apps/web`.
+- Headless visual testing: `scratchpad/cdp.js`-style CDP scripts work, but headless Chrome has no mic, so the voice flow cannot be driven; drive the machine with `TRANSCRIPT`/`TAP_MIC` events instead (temporarily expose `send` on `window`, and REMOVE it before committing).
+- agy worker (Antigravity CLI): `agy --dangerously-skip-permissions -p "<brief>"` runs headless and works for a whole-feature brief; without that flag it is auto-denied on shell commands. It writes JSX text escapes like `·` literally (shows as text): use real characters in JSX text. Always review its output; its own browser check was not visual.
 
 ## 7. Not verified (be honest in the demo)
 

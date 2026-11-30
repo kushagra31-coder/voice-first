@@ -1,13 +1,13 @@
 "use client";
 
-import { KeyboardIcon } from "@/components/ui/icons";
+import { KeyboardIcon, PhoneIcon, PlusIcon, ShareIcon, StopIcon } from "@/components/ui/icons";
 import { Reveal } from "@/components/ui/Reveal";
 import { Waveform } from "./Waveform";
 import type { Language } from "@app/shared";
 import { Pill } from "./Pill";
 
 type DockProps = {
-  mode: "idle" | "listening" | "confirming";
+  mode: "idle" | "listening" | "clarifying" | "confirming" | "dispatching" | "closed";
   onPrimaryClick: () => void;
   onKeyboardClick?: () => void;
   inert?: boolean;
@@ -19,6 +19,12 @@ type DockProps = {
   onLanguageClick?: () => void;
   onYes?: () => void;
   onNo?: () => void;
+  bloodBankPhone?: string | null;
+  phoneOpen?: boolean;
+  phoneShared?: boolean;
+  onSharePhoneClick?: () => void;
+  onCancelRequest?: () => void;
+  onNewRequest?: () => void;
 };
 
 export function Dock({
@@ -33,6 +39,12 @@ export function Dock({
   onLanguageClick,
   onYes,
   onNo,
+  bloodBankPhone = null,
+  phoneOpen = false,
+  phoneShared = false,
+  onSharePhoneClick,
+  onCancelRequest,
+  onNewRequest,
 }: DockProps) {
   if (mode === "confirming") {
     return (
@@ -46,6 +58,53 @@ export function Dock({
       </div>
     );
   }
+
+  if (mode === "dispatching") {
+    return (
+      <div className="dock" inert={inert} aria-hidden={inert || undefined}>
+        <button
+          type="button"
+          className={`round t-dark${phoneShared ? " dp-share--done" : ""}`}
+          aria-label="Share phone number"
+          aria-expanded={phoneOpen}
+          onClick={onSharePhoneClick}
+        >
+          <ShareIcon />
+        </button>
+        {bloodBankPhone ? (
+          <a className="pill dp-call" href={`tel:${bloodBankPhone}`}>
+            <PhoneIcon />
+            Call blood bank
+          </a>
+        ) : (
+          <Pill className="dp-call">
+            <PhoneIcon />
+            Call blood bank
+          </Pill>
+        )}
+        <button
+          type="button"
+          className="round t-dark"
+          aria-label="Stop request"
+          onClick={onCancelRequest}
+        >
+          <StopIcon />
+        </button>
+      </div>
+    );
+  }
+
+  if (mode === "closed") {
+    return (
+      <div className="dock" inert={inert} aria-hidden={inert || undefined}>
+        <Pill onClick={onNewRequest}>
+          <PlusIcon />
+          New request
+        </Pill>
+      </div>
+    );
+  }
+
   return (
     <div
       className="dock"
@@ -60,7 +119,7 @@ export function Dock({
       >
         <KeyboardIcon />
       </button>
-      {mode === "listening" && langOpen ? (
+      {(mode === "listening" || mode === "clarifying") && langOpen ? (
         <Pill onClick={onPrimaryClick} ariaLabel="Done">
           <Reveal text="Done" delay={60} />
         </Pill>
@@ -68,6 +127,16 @@ export function Dock({
         <Pill variant="listen" onClick={onPrimaryClick} ariaLabel="Stop listening">
           <Waveform level={level} active={active} />
         </Pill>
+      ) : mode === "clarifying" ? (
+        active ? (
+          <Pill variant="listen" onClick={onPrimaryClick} ariaLabel="Stop listening">
+            <Waveform level={level} active={active} />
+          </Pill>
+        ) : (
+          <Pill onClick={onPrimaryClick} ariaLabel="Answer">
+            <Reveal text="Answer" delay={60} />
+          </Pill>
+        )
       ) : (
         <Pill onClick={onPrimaryClick}>Tap to speak</Pill>
       )}

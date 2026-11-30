@@ -18,7 +18,7 @@ function isMockRequested(): boolean {
 export function getApi(): Api {
   if (isMockRequested()) {
     if (!cachedMock) {
-      cachedMock = createMockApi();
+      cachedMock = createMockApi({ autoAccept: true });
     }
     return cachedMock;
   }
