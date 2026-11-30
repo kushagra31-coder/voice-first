@@ -22,7 +22,7 @@ Rules that still apply to Kushagra inside the voice folders: do not edit existin
 | Attendant UI: Clarifying (own screen), **Dispatching, Closed** | ⏳ not built. After Yes the app shows a plain text placeholder (`TODO(A07a-2)` in `AttendantApp.tsx`) |
 | Donor alert page, donor join, blood-bank console | ⏳ not designed, not built |
 | PWA (A08), performance (A09), final deploy + video + deck (A10) | ⏳ not started |
-| Cloudflare Pages (frontend, mock API) | see section 6 |
+| Cloudflare (frontend, mock API) | ✅ live: https://haan.adarzhpawar.workers.dev (section 6) |
 
 ## 2. What was done in this session (so nobody redoes it)
 
@@ -62,11 +62,18 @@ Rules that still apply to Kushagra inside the voice folders: do not edit existin
 3. Donor alert page `/donor/[alertId]`, `/donor/join`, `/console`: mockups first (UI gate, AGENTS.md §4).
 4. A08 PWA, A09 performance (first-load JS ~236 KB gz vs 130 KB budget; the filter-blur transitions are a known deviation from "transform/opacity only"), A10 ship: demo video ≤3 min, text-only deck PDF, submit.
 
-## 6. Cloudflare Pages (frontend only, mock API)
+## 6. Cloudflare (frontend only, mock API) — LIVE
 
-- Static export: `NEXT_EXPORT=1 NEXT_PUBLIC_MOCK=true npm run build -w apps/web` → `apps/web/out`. (`next.config.ts` switches `output` to `"export"` and drops `cacheComponents`/`partialPrefetching`, which cannot run in export mode. The Docker/standalone build is unchanged.)
-- Deploy: `npx wrangler pages deploy apps/web/out --project-name haan`. Needs `npx wrangler login` once.
-- With `NEXT_PUBLIC_MOCK=true` the site works with no backend (simulated donors). When the real API is live (B11), rebuild with `NEXT_PUBLIC_API_URL=https://<api-host>` and without `NEXT_PUBLIC_MOCK`.
+- **URL: https://haan.adarzhpawar.workers.dev** (Cloudflare Worker with static assets, account of Adarsh; HTTPS so mic/GPS work on phones). Runs the **mock API**: simulated donors, no backend.
+- Redeploy after any frontend change (from the repo root):
+  ```bash
+  NEXT_EXPORT=1 NEXT_PUBLIC_MOCK=true npm run build -w apps/web
+  cd apps/web && wrangler deploy        # config: apps/web/wrangler.jsonc, serves ./out
+  ```
+  (Windows PowerShell: set the two env vars with `$env:NEXT_EXPORT=1; $env:NEXT_PUBLIC_MOCK="true"` first.) One-time: `npm i -g wrangler`, `wrangler login`.
+- `NEXT_EXPORT=1` makes `next.config.ts` build a static site and drops `cacheComponents`/`partialPrefetching` (not allowed in export mode). The Docker/standalone build is unchanged.
+- Wrangler turned `pages project create` into a Worker named `haan`; there is no classic Pages project. Do not run `wrangler pages ...` from the repo root (it refuses in a workspace).
+- When the real API is live (B11): rebuild with `NEXT_PUBLIC_API_URL=https://<api-host>` and without `NEXT_PUBLIC_MOCK`, then `wrangler deploy`.
 
 ## 7. Not verified (be honest in the demo)
 
