@@ -134,7 +134,7 @@ export function VerifyCard({
         />
       </div>
 
-      <p
+      <div
         className={`dp-otp__status dp-otp__status--${status.tone}`}
         aria-live="polite"
       >
@@ -147,7 +147,7 @@ export function VerifyCard({
         ) : null}
         {matched ? <CheckIcon /> : null}
         <Reveal text={status.text} delay={40} />
-      </p>
+      </div>
 
       <p className="dp-verify__demo">Demo: OTP auto-filled</p>
     </div>

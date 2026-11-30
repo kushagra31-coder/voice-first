@@ -52,9 +52,9 @@ export function DispatchTop({ hospital, request, fields }: DispatchTopProps) {
         ))}
       </div>
 
-      <p className="dp-count" aria-live="polite">
+      <div className="dp-count" aria-live="polite">
         <Reveal text={countText} delay={45} />
-      </p>
+      </div>
       {summaryText ? <p className="dp-sub">{summaryText}</p> : null}
     </div>
   );

@@ -178,26 +178,26 @@ const COPY: Record<PromptKey, Record<Language, CopyFn>> = {
     hi: (p) => {
       const n = num(p, "alerted");
       return n === 0
-        ? "आस-पास कोई डोनर नहीं मिला, इसलिए ब्लड बैंक की बैकअप लिस्ट से संपर्क किया जा रहा है। डोनर आपको कॉल कर सकें, इसके लिए अपना मोबाइल नंबर बताइए।"
-        : `आस-पास के ${n} डोनर को अलर्ट भेज दिया गया है। डोनर आपको कॉल कर सकें, इसके लिए अपना मोबाइल नंबर बताइए।`;
+        ? "आस-पास कोई डोनर नहीं मिला, इसलिए ब्लड बैंक की बैकअप लिस्ट से संपर्क किया जा रहा है। डोनर कौन आ रहे हैं, यह देखने के लिए Get details दबाइए।"
+        : `आस-पास के ${n} डोनर को अलर्ट भेज दिया गया है। डोनर कौन आ रहे हैं, यह देखने के लिए Get details दबाइए।`;
     },
     mr: (p) => {
       const n = num(p, "alerted");
       return n === 0
-        ? "जवळपास कोणीही डोनर सापडला नाही, त्यामुळे ब्लड बँकेच्या बॅकअप यादीचा वापर केला जात आहे. डोनर तुम्हाला कॉल करू शकतील यासाठी तुमचा मोबाईल नंबर सांगा."
-        : `जवळच्या ${n} डोनरना अलर्ट पाठवला आहे. डोनर तुम्हाला कॉल करू शकतील यासाठी तुमचा मोबाईल नंबर सांगा.`;
+        ? "जवळपास कोणीही डोनर सापडला नाही, त्यामुळे ब्लड बँकेच्या बॅकअप यादीचा वापर केला जात आहे. डोनर कोण येत आहेत हे पाहण्यासाठी Get details दाबा."
+        : `जवळच्या ${n} डोनरना अलर्ट पाठवला आहे. डोनर कोण येत आहेत हे पाहण्यासाठी Get details दाबा.`;
     },
     gu: (p) => {
       const n = num(p, "alerted");
       return n === 0
-        ? "નજીકમાં કોઈ ડોનર મળ્યો નથી, તેથી બ્લડ બેંકની બેકઅપ યાદીનો ઉપયોગ થઈ રહ્યો છે. ડોનર તમને કોલ કરી શકે તે માટે તમારો મોબાઇલ નંબર જણાવો."
-        : `નજીકના ${n} ડોનરને એલર્ટ મોકલી દેવામાં આવ્યું છે. ડોનર તમને કોલ કરી શકે તે માટે તમારો મોબાઇલ નંબર જણાવો.`;
+        ? "નજીકમાં કોઈ ડોનર મળ્યો નથી, તેથી બ્લડ બેંકની બેકઅપ યાદીનો ઉપયોગ થઈ રહ્યો છે. ડોનર કોણ આવી રહ્યા છે તે જોવા માટે Get details દબાવો."
+        : `નજીકના ${n} ડોનરને એલર્ટ મોકલી દેવામાં આવ્યું છે. ડોનર કોણ આવી રહ્યા છે તે જોવા માટે Get details દબાવો.`;
     },
     en: (p) => {
       const n = num(p, "alerted");
       return n === 0
-        ? "No donors were found nearby, so the blood bank's backup list is being used. So donors can call you, please say your mobile number."
-        : `${n} nearby ${n === 1 ? "donor has" : "donors have"} been alerted. So donors can call you, please say your mobile number.`;
+        ? "No donors were found nearby, so the blood bank's backup list is being used. Tap Get details to see who is coming."
+        : `${n} nearby ${n === 1 ? "donor has" : "donors have"} been alerted. Tap Get details to see who is coming.`;
     },
   },
   dispatchFailed: {

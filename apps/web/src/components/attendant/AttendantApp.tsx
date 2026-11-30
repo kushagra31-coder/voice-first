@@ -87,6 +87,8 @@ type AttendantShellProps = {
   phoneStep?: PhoneStep;
   pendingPhone?: string | null;
   onSavePhone?: (phone: string) => void;
+  /** Shares the verified number through the api when the request is already closed (no machine handler there). */
+  onSharePhoneWhenClosed?: (requestId: string, phone: string) => void;
   onSkipPhone?: () => void;
 };
 
@@ -133,6 +135,7 @@ function AttendantShell({
   phoneStep = "none",
   pendingPhone = null,
   onSavePhone,
+  onSharePhoneWhenClosed,
   onSkipPhone,
 }: AttendantShellProps) {
   const [typing, setTyping] = useState(false);
@@ -184,6 +187,12 @@ function AttendantShell({
   const shareOnVerifyRef = useRef<(phone: string) => void>(() => {});
   useEffect(() => {
     shareOnVerifyRef.current = (phone: string) => {
+      if (mode === "closed") {
+        // the machine has no TAP_PHONE handler once closed, so share the number through the api directly
+        if (!request || request.attendantPhoneMasked) return;
+        onSharePhoneWhenClosed?.(request.id, phone);
+        return;
+      }
       // TAP_PHONE is only handled while dispatching (and not once the number is saved or being saved)
       if (mode !== "dispatching") return;
       if (phoneStep === "done" || phoneStep === "saving") return;
@@ -652,6 +661,9 @@ function AttendantSession() {
       phoneStep={snapshot.context.phoneStep}
       pendingPhone={snapshot.context.pendingPhone}
       onSavePhone={(phone) => send({ type: "TAP_PHONE", phone })}
+      onSharePhoneWhenClosed={(requestId, phone) => {
+        api.setAttendantPhone(requestId, phone).catch(() => {});
+      }}
       onSkipPhone={() => send({ type: "SKIP_PHONE" })}
     />
   );

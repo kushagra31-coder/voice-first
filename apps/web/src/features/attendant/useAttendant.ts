@@ -44,7 +44,8 @@ function shouldAutoListen(s: AttendantSnapshot): boolean {
   const c = s.context;
   if (s.matches("idle")) return c.hospital === null && c.hospitals.length > 0;
   if (s.matches("listening") || s.matches("clarifying") || s.matches("confirming")) return true;
-  if (s.matches({ dispatching: "live" })) return c.phoneStep === "asking" || c.phoneStep === "confirming";
+  // after dispatch the donor details unlock by typed mobile + OTP (not by voice), so no auto-listen for a phone number
+  if (s.matches({ dispatching: "live" })) return false;
   return false;
 }
 
