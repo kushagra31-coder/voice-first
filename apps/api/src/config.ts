@@ -27,6 +27,7 @@ export const config = {
   publicWebUrl: (env.PUBLIC_WEB_URL || "http://localhost:3000").replace(/\/$/, ""),
 
   autoVerify: bool(env.AUTO_VERIFY, true),
+  demoMode: bool(env.DEMO_MODE, true),
   demoAutoAccept: bool(env.DEMO_AUTO_ACCEPT, false),
   callFallbackSeconds: num(env.CALL_FALLBACK_SECONDS, 45),
   seedOnStart: bool(env.SEED_ON_START, true),

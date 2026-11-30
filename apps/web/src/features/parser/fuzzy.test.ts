@@ -94,6 +94,9 @@ describe("parseForField — lenient when we just asked for one field", () => {
     ["o nagetive", { bloodGroup: "O-" }],
     ["बी पोसिटिव", { bloodGroup: "B+" }],
     ["AB positiv", { bloodGroup: "AB+" }],
+    ["oh negative", { bloodGroup: "O-" }],
+    ["0 positive", { bloodGroup: "O+" }],
+    ["0 negative", { bloodGroup: "O-" }],
     ["negative", {}],
   ] as const)("bloodGroup: %s", (t, out) => expect(parseForField(t, "bloodGroup")).toEqual(out));
 });

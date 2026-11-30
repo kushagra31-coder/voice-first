@@ -105,23 +105,43 @@ export function listenOnce(lang: Language, h: SttHandlers): SttSession {
   let finalConfidence = 0;
   let finalAlternatives: string[] = [];
   let errored = false;
+  let aborted = false;
   let ended = false;
   let turnTimer: ReturnType<typeof setTimeout> | null = null;
   let capTimer: ReturnType<typeof setTimeout> | null = null;
+  let stopTimer: ReturnType<typeof setTimeout> | null = null;
 
   const clearTimers = () => {
     if (turnTimer) clearTimeout(turnTimer);
     if (capTimer) clearTimeout(capTimer);
+    if (stopTimer) clearTimeout(stopTimer);
     turnTimer = null;
     capTimer = null;
+    stopTimer = null;
+  };
+  const deliverEnd = () => {
+    if (ended) return;
+    ended = true;
+    clearTimers();
+    if (!aborted && !errored) {
+      const text = fullText.trim();
+      if (text) {
+        // alternatives only describe the last final segment; if interim words were flushed, use the full text
+        const alts = finalAlternatives.length && finalAlternatives[0] === text ? finalAlternatives : [text, ...finalAlternatives.filter((a) => a !== text)];
+        h.onFinal(text, finalConfidence, alts);
+      } else h.onError?.("no-speech");
+    }
+    h.onEnd?.();
   };
   const finish = () => {
-    if (ended) return;
+    if (ended || aborted) return;
     try {
       rec.stop(); // Chrome flushes what it has, then onend delivers the final text
     } catch {
       /* already stopped */
     }
+    // Some Android Chrome builds occasionally hang after rec.stop() without firing onend.
+    stopTimer ??= setTimeout(deliverEnd, 1000);
   };
   /** End of turn: soon after the pause when the sentence is complete, later when something is still missing. */
   const schedule = () => {
@@ -131,8 +151,11 @@ export function listenOnce(lang: Language, h: SttHandlers): SttSession {
     capTimer ??= setTimeout(finish, MAX_TURN_MS);
   };
 
-  rec.onstart = () => h.onStart?.();
+  rec.onstart = () => {
+    if (!aborted) h.onStart?.();
+  };
   rec.onresult = (e) => {
+    if (aborted || ended) return;
     // Rebuild from ALL results every time (continuous mode re-sends earlier ones on some Android builds).
     let finals = "";
     let lastFinalPrefix = "";
@@ -165,37 +188,34 @@ export function listenOnce(lang: Language, h: SttHandlers): SttSession {
     }
   };
   rec.onerror = (e) => {
+    if (aborted || ended) return;
     errored = true;
     h.onError?.(mapError(e.error));
   };
   rec.onend = () => {
-    ended = true;
-    clearTimers();
-    const text = fullText.trim();
-    if (!errored) {
-      if (text) {
-        // alternatives only describe the last final segment; if interim words were flushed, use the full text
-        const alts = finalAlternatives.length && finalAlternatives[0] === text ? finalAlternatives : [text, ...finalAlternatives.filter((a) => a !== text)];
-        h.onFinal(text, finalConfidence, alts);
-      } else h.onError?.("no-speech");
-    }
-    h.onEnd?.();
+    deliverEnd();
   };
 
   try {
     rec.start();
   } catch {
     queueMicrotask(() => {
+      if (aborted || ended) return;
+      ended = true;
       h.onError?.("other");
       h.onEnd?.();
     });
   }
   return {
-    stop: () => rec.stop(),
+    stop: () => finish(),
     abort: () => {
-      ended = true; // an aborted session must not deliver anything
+      aborted = true; // an aborted session must not deliver anything
       clearTimers();
-      rec.abort();
+      try {
+        rec.abort();
+      } catch {
+        /* already stopped */
+      }
     },
   };
 }

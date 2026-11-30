@@ -114,15 +114,18 @@ export async function getRequest(id: string): Promise<RequestDTO> {
   return toRequestDTO(request._id);
 }
 
-/** Endpoint 10 — slip verified: start dispatching. */
+/** Endpoint 10 — slip verified: start dispatching (atomic to prevent concurrent double-dispatch). */
 export async function verifyRequest(id: string): Promise<RequestDTO> {
-  const request = await loadRequestOr404(id);
-  if (request.status !== "pending_verification") {
-    throw new HttpError(409, "INVALID_STATE", `Cannot verify a request in state ${request.status}`);
+  if (!Types.ObjectId.isValid(id)) throw new HttpError(404, "NOT_FOUND", "Request not found");
+  const request = await BloodRequest.findOneAndUpdate(
+    { _id: id, status: "pending_verification" },
+    { $set: { verification: "verified", status: "alerting" } },
+    { new: true },
+  );
+  if (!request) {
+    const existing = await loadRequestOr404(id);
+    throw new HttpError(409, "INVALID_STATE", `Cannot verify a request in state ${existing.status}`);
   }
-  request.verification = "verified";
-  request.status = "alerting";
-  await request.save();
 
   await logActivity({
     hospitalId: request.hospitalId,
@@ -138,16 +141,18 @@ export async function verifyRequest(id: string): Promise<RequestDTO> {
   return dto;
 }
 
-/** Endpoint 11 — slip check failed. */
+/** Endpoint 11 — slip check failed (atomic transition). */
 export async function rejectRequest(id: string): Promise<RequestDTO> {
-  const request = await loadRequestOr404(id);
-  if (request.status !== "pending_verification") {
-    throw new HttpError(409, "INVALID_STATE", `Cannot reject a request in state ${request.status}`);
+  if (!Types.ObjectId.isValid(id)) throw new HttpError(404, "NOT_FOUND", "Request not found");
+  const request = await BloodRequest.findOneAndUpdate(
+    { _id: id, status: "pending_verification" },
+    { $set: { verification: "rejected", status: "rejected", closedAt: new Date() } },
+    { new: true },
+  );
+  if (!request) {
+    const existing = await loadRequestOr404(id);
+    throw new HttpError(409, "INVALID_STATE", `Cannot reject a request in state ${existing.status}`);
   }
-  request.verification = "rejected";
-  request.status = "rejected";
-  request.closedAt = new Date();
-  await request.save();
 
   await logActivity({
     hospitalId: request.hospitalId,

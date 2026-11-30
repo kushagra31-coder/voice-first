@@ -8,7 +8,7 @@ export const configRouter = Router();
 /** GET /api/config — endpoint 2. Only status strings, never key values. */
 configRouter.get("/", (_req, res) => {
   const body: ConfigDTO = {
-    demoMode: true,
+    demoMode: config.demoMode,
     autoVerify: config.autoVerify,
     autoAccept: config.demoAutoAccept,
     callFallbackSeconds: config.callFallbackSeconds,

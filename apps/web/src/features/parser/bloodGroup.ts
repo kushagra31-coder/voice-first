@@ -14,6 +14,7 @@ const RH_FUZZY_TARGETS: ReadonlyArray<{ key: string; value: RhSign }> = [
 
 const LETTER_MAP: ReadonlyMap<string, BloodLetter> = new Map<string, BloodLetter>([
   ["o", "O"],
+  ["oh", "O"],
   ["ओ", "O"],
   ["ઓ", "O"],
   ["a", "A"],
@@ -168,19 +169,21 @@ export function extractBloodGroup(tokens: string[]): {
     }
 
     // 3. Single-token letter followed by Rh or adjacent to group keyword
+    // Also treat "0" as "O" only when immediately followed by an explicit Rh sign ("0 negative").
     const letter = LETTER_MAP.get(token);
-    if (letter) {
+    const letterOrZero = letter ?? (token === "0" ? "O" : undefined);
+    if (letterOrZero) {
       const rhMatch = matchRhAt(tokens, i + 1);
       if (rhMatch) {
         bloodGroupStarts.add(i);
         for (let k = i; k < i + 1 + rhMatch.consumed; k++) {
           consumedIndices.add(k);
         }
-        lastMatch = { kind: "concrete", value: `${letter}${rhMatch.sign}` as BloodGroup };
+        lastMatch = { kind: "concrete", value: `${letterOrZero}${rhMatch.sign}` as BloodGroup };
         i += 1 + rhMatch.consumed;
         continue;
       }
-      if (GROUP_KEYWORDS.has(tokens[i - 1] ?? "") || GROUP_KEYWORDS.has(tokens[i + 1] ?? "")) {
+      if (letter && (GROUP_KEYWORDS.has(tokens[i - 1] ?? "") || GROUP_KEYWORDS.has(tokens[i + 1] ?? ""))) {
         bloodGroupStarts.add(i);
         consumedIndices.add(i);
         lastMatch = { kind: "ambiguous" };
