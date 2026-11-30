@@ -63,6 +63,24 @@ export function createNoiseDetector({ threshold, windowMs }: NoiseDetectorOption
   };
 }
 
+/**
+ * Synthetic "speaking" level 0..1 for the orb, since speechSynthesis gives no audio to analyse.
+ * Base: three slow sines (~3-6 Hz) around 0.5, so it stays in ~0.25..0.75 with no word events.
+ * Word pulse: after each boundary event the level jumps up by 0.35 and decays (~180 ms time constant).
+ * `msSinceBoundary` is null when no boundary has fired yet (Chrome network voices never fire them).
+ */
+export function speechEnvelope(tMs: number, msSinceBoundary: number | null): number {
+  const t = tMs / 1000;
+  const wobble =
+    0.5 +
+    0.12 * Math.sin(2 * Math.PI * 3.1 * t) +
+    0.08 * Math.sin(2 * Math.PI * 4.7 * t + 1.3) +
+    0.05 * Math.sin(2 * Math.PI * 5.9 * t + 0.4);
+  const pulse =
+    msSinceBoundary === null || msSinceBoundary < 0 ? 0 : 0.35 * Math.exp(-msSinceBoundary / 180);
+  return Math.max(0, Math.min(1, wobble + pulse));
+}
+
 /** Maps an app language code to a BCP-47 speech recognition locale. */
 export function sttLang(lang: Language): string {
   return STT_LANG_MAP[lang];

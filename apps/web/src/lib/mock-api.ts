@@ -101,8 +101,18 @@ function isOpenStatus(status: RequestStatus): boolean {
   return (OPEN_REQUEST_STATUSES as readonly RequestStatus[]).includes(status);
 }
 
-export function createMockApi(opts?: { autoAccept?: boolean }): Api {
+export type MockApiOptions = {
+  autoAccept?: boolean;
+  /** ms after dispatch before the first alert auto-accepts (default 8000) */
+  acceptFirstMs?: number;
+  /** extra ms between each following auto-accept (default 4000) */
+  acceptEveryMs?: number;
+};
+
+export function createMockApi(opts?: MockApiOptions): Api {
   const autoAccept = opts?.autoAccept ?? false;
+  const acceptFirstMs = opts?.acceptFirstMs ?? 8000;
+  const acceptEveryMs = opts?.acceptEveryMs ?? 4000;
 
   let seq = 1;
   const nextId = (prefix: string) => `${prefix}_${seq++}`;
@@ -463,7 +473,7 @@ export function createMockApi(opts?: { autoAccept?: boolean }): Api {
           const currentAlert = alerts.get(alert.id);
           if (!currentAlert || currentAlert.status !== "sent") return;
           void respondToAlertInternal(currentAlert.id, "yes");
-        }, 8000 + index * 4000);
+        }, acceptFirstMs + index * acceptEveryMs);
       }
     });
   }

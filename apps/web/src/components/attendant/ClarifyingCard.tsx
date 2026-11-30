@@ -11,6 +11,13 @@ import type { RequiredField } from "@/features/types";
 
 const UNITS_OPTIONS = [1, 2, 3, 4, 5, 6] as const;
 
+/** Picks the lang tag for the question so CSS can choose a font that has the script. */
+function scriptLang(text: string): "hi" | "gu" | undefined {
+  if (/[ऀ-ॿ]/.test(text)) return "hi"; // Devanagari (Hindi, Marathi)
+  if (/[઀-૿]/.test(text)) return "gu"; // Gujarati
+  return undefined; // Latin: English and Hinglish stay in the serif
+}
+
 const COMPONENT_OPTIONS: ReadonlyArray<{ value: Component; label: string; text: string }> = [
   { value: "whole_blood", label: "Whole blood", text: "whole blood" },
   { value: "platelets", label: "Platelets", text: "platelets" },
@@ -87,7 +94,7 @@ export function ClarifyingCard({
 
   return (
     <div className="mid-body mid--c clr-card">
-      <h2 className="clr-q" lang={/[ऀ-ॿ]/.test(question) ? "hi" : undefined}>
+      <h2 className="clr-q" lang={scriptLang(question)}>
         <Reveal text={question} delay={50} />
       </h2>
 
