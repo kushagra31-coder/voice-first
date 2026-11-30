@@ -1,0 +1,8 @@
+{
+  // Cloudflare static hosting for the Haan frontend (mock API). Build first:
+  //   NEXT_EXPORT=1 NEXT_PUBLIC_MOCK=true npm run build -w apps/web
+  // then, from apps/web:  wrangler deploy
+  "name": "haan",
+  "compatibility_date": "2026-11-27",
+  "assets": { "directory": "./out" }
+}
