@@ -687,22 +687,12 @@
   animation: orbin .8s var(--ease) both;
 }
 
-/* waveform in the Stop pill */
+/* voice cloud in the Stop pill (canvas, drawn by Waveform.tsx) */
 .wave {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  height: 28px;
-}
-
-.wave span {
-  --h: .2;
-  width: 3px;
-  height: 100%;
-  border-radius: 2px;
-  background: currentColor;
-  transform: scaleY(var(--h));
-  transition: transform .09s linear;
+  display: block;
+  flex: none;
+  width: 132px;
+  height: 40px;
 }
 
 /* back to Idle from another screen */
@@ -1173,15 +1163,20 @@
 .mid .clr-q {
   margin: 0;
   max-width: 310px;
-  font: 400 38px/1.08 var(--serif);
+  font: 400 32px/1.1 var(--serif);
   letter-spacing: -.01em;
   color: var(--on-dark);
   text-wrap: balance;
 }
 
-.mid .clr-q:lang(hi) {
-  font-size: 32px;
-  line-height: 1.35;
+/* Devanagari and Gujarati: Instrument Serif has no such glyphs, so use Mukta */
+.mid .clr-q:lang(hi),
+.mid .clr-q:lang(gu) {
+  font-family: var(--sans);
+  font-weight: 400;
+  font-size: 24px;
+  line-height: 1.45;
+  letter-spacing: normal;
 }
 
 .clr-q .blur-text {

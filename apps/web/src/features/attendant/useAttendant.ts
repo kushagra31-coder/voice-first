@@ -54,6 +54,9 @@ export function useAttendant({ api, hospitalSlug = null, voice = true }: UseAtte
   const [level, setLevel] = useState(0);
   const [isListening, setIsListening] = useState(false);
   const [lastSpoken, setLastSpoken] = useState("");
+  /** TTS is playing; `speakLevel` is its synthetic 0..1 level (drives the orb, not the dock waveform). */
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [speakLevel, setSpeakLevel] = useState(0);
 
   const push = useCallback((kind: LogEntry["kind"], text: string) => {
     if (process.env.NODE_ENV !== "production") console.debug(`[${kind}]`, text); // dev: see what the mic really heard
@@ -121,9 +124,16 @@ export function useAttendant({ api, hospitalSlug = null, voice = true }: UseAtte
     setLevel(0);
   }, []);
 
+  /** Stops TTS (barge-in) and resets the speaking state at once, without waiting for the utterance to report back. */
+  const silence = useCallback(() => {
+    stopSpeaking();
+    setIsSpeaking(false);
+    setSpeakLevel(0);
+  }, []);
+
   const startListening = useCallback(async () => {
     stopListening();
-    stopSpeaking();
+    silence();
     const lang = actor.getSnapshot().context.language;
     setInterim("");
     setIsListening(true);
@@ -179,7 +189,7 @@ export function useAttendant({ api, hospitalSlug = null, voice = true }: UseAtte
         }
       },
     });
-  }, [actor, push, send, stopListening]);
+  }, [actor, push, send, stopListening, silence]);
 
   // ---- speak each new prompt, then auto-listen when the machine expects an answer ----
   const promptId = snapshot.context.prompt?.id ?? 0;
@@ -193,11 +203,17 @@ export function useAttendant({ api, hospitalSlug = null, voice = true }: UseAtte
     if (!voice) return;
     let cancelled = false;
     stopListening();
-    void speak(text, s.context.language).then(() => {
-      if (!cancelled && shouldAutoListen(actor.getSnapshot())) void startListening();
+    setIsSpeaking(true);
+    void speak(text, s.context.language, { onLevel: setSpeakLevel }).then(() => {
+      if (cancelled) return;
+      setIsSpeaking(false);
+      setSpeakLevel(0);
+      if (shouldAutoListen(actor.getSnapshot())) void startListening();
     });
     return () => {
       cancelled = true;
+      setIsSpeaking(false);
+      setSpeakLevel(0);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [promptId]);
@@ -250,10 +266,10 @@ export function useAttendant({ api, hospitalSlug = null, voice = true }: UseAtte
 
   const stop = useCallback(() => {
     stopListening();
-    stopSpeaking();
+    silence();
     setInterim("");
     send({ type: "STOP" });
-  }, [send, stopListening]);
+  }, [send, stopListening, silence]);
 
   /** Typed answer (keyboard button): same path as a perfectly heard transcript. */
   const submitText = useCallback(
@@ -261,12 +277,27 @@ export function useAttendant({ api, hospitalSlug = null, voice = true }: UseAtte
       const t = text.trim();
       if (!t) return;
       stopListening();
-      stopSpeaking();
+      silence();
       setInterim(t);
       send({ type: "TRANSCRIPT", text: t, confidence: 1 });
     },
-    [send, stopListening],
+    [send, stopListening, silence],
   );
 
-  return { snapshot, send, log, interim, level, isListening, lastSpoken, tapMic, stop, submitText, startListening, stopListening };
+  return {
+    snapshot,
+    send,
+    log,
+    interim,
+    level,
+    isListening,
+    isSpeaking,
+    speakLevel,
+    lastSpoken,
+    tapMic,
+    stop,
+    submitText,
+    startListening,
+    stopListening,
+  };
 }

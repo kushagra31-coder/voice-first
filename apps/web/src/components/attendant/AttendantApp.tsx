@@ -36,6 +36,9 @@ type AttendantShellProps = {
   interim: string;
   level: number;
   isListening: boolean;
+  /** TTS is playing: the orb follows `speakLevel` instead of the mic. */
+  isSpeaking: boolean;
+  speakLevel: number;
   language: Language;
   /** true until the loader has handed over to the static home mark */
   booting: boolean;
@@ -81,6 +84,8 @@ function AttendantShell({
   interim,
   level,
   isListening,
+  isSpeaking,
+  speakLevel,
   language,
   booting,
   onLoaderCycle,
@@ -286,7 +291,12 @@ function AttendantShell({
               ) : isClosed ? (
                 <ClosedTop request={request} />
               ) : (
-                <Mark variant="orb" level={level} active={isListening} />
+                <Mark
+                  variant="orb"
+                  level={isSpeaking ? speakLevel : level}
+                  active={isListening || isSpeaking}
+                  ariaLabel={isSpeaking ? "Speaking" : undefined}
+                />
               )}
             </div>
             <CardSwap
@@ -377,7 +387,7 @@ function AttendantSession() {
     () => new URLSearchParams(window.location.search).get("h"),
     [],
   );
-  const { snapshot, send, tapMic, stop, startListening, stopListening, submitText, interim, level, isListening, lastSpoken } = useAttendant({
+  const { snapshot, send, tapMic, stop, startListening, stopListening, submitText, interim, level, isListening, isSpeaking, speakLevel, lastSpoken } = useAttendant({
     api,
     hospitalSlug,
     voice: true,
@@ -456,6 +466,8 @@ function AttendantSession() {
       interim={interim}
       level={level}
       isListening={isListening}
+      isSpeaking={isSpeaking}
+      speakLevel={speakLevel}
       language={snapshot.context.language}
       booting={!settled}
       onLoaderCycle={() => {
@@ -504,6 +516,8 @@ export function AttendantApp() {
         interim=""
         level={0}
         isListening={false}
+        isSpeaking={false}
+        speakLevel={0}
         language="hi"
         booting
         onFindBlood={noop}
