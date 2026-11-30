@@ -1,0 +1,265 @@
+/* /story only. Every class is prefixed st-. Content is visible by default; JS only hides things it will animate. */
+
+html.st-page {
+  scrollbar-width: none;
+}
+html.st-page::-webkit-scrollbar {
+  display: none;
+}
+
+.st-root {
+  overflow-x: clip;
+  background: #141414;
+  color: #F2F1EF;
+  font: 400 18px/1.5 var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.st-sec {
+  position: relative;
+  box-sizing: border-box;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 72px 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 20px;
+}
+
+.st-dark { background: #141414; color: #F2F1EF; }
+.st-charcoal { background: #232323; color: #F2F1EF; }
+.st-paper { background: #F2F1EF; color: #141414; }
+
+.st-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 18px;
+}
+
+.st-mark {
+  width: min(200px, 52vw);
+  height: auto;
+  display: block;
+}
+
+.st-hero-title {
+  margin: 0;
+  font: 400 clamp(120px, 38vw, 170px)/0.9 var(--serif);
+  letter-spacing: -0.02em;
+}
+
+.st-hero-sub {
+  margin: 0;
+  font: 400 clamp(26px, 7vw, 34px)/1.2 var(--serif);
+  max-width: 14ch;
+}
+
+.st-foot {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 28px;
+  margin: 0;
+  text-align: center;
+}
+
+.st-small {
+  margin: 0;
+  font: 400 14px/1.5 var(--sans);
+  letter-spacing: 0.02em;
+}
+
+.st-kicker {
+  margin: 0;
+  font: 600 15px/1.35 var(--sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #A8A8A8;
+}
+
+.st-muted { color: #A8A8A8; }
+.st-paper .st-muted { color: #5A5A5A; }
+.st-red { color: #E5402B; }
+
+.st-h2 {
+  margin: 0;
+  font: 400 clamp(52px, 15vw, 88px)/0.98 var(--serif);
+  letter-spacing: -0.015em;
+}
+
+.st-quote {
+  margin: 0;
+  font: 400 clamp(44px, 12.5vw, 72px)/1.04 var(--serif);
+  letter-spacing: -0.015em;
+}
+
+.st-w {
+  display: inline-block;
+  will-change: opacity, filter;
+}
+
+/* Numbers */
+.st-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+.st-big {
+  margin: 0;
+  font: 400 clamp(72px, 22vw, 104px)/0.9 var(--serif);
+  color: #E5402B;
+  white-space: nowrap;
+}
+
+.st-label {
+  margin: 8px 0 0;
+  font: 400 20px/1.35 var(--sans);
+  color: #5A5A5A;
+}
+
+/* Strike-through */
+.st-strike {
+  position: relative;
+  display: inline-block;
+}
+
+.st-line {
+  position: absolute;
+  left: -3%;
+  right: -3%;
+  top: 52%;
+  height: 0.09em;
+  background: #E5402B;
+  transform-origin: left center;
+  transform: scaleX(1);
+}
+
+.st-s4 .st-after {
+  margin-top: 28px;
+}
+
+/* Lists */
+.st-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  font: 400 clamp(24px, 6.8vw, 32px)/1.2 var(--serif);
+}
+
+.st-prices li {
+  font-size: clamp(30px, 8.6vw, 40px);
+}
+
+/* Pinned phone */
+.st-seq {
+  padding: 0;
+  min-height: 0;
+  height: 100vh;
+  height: 100dvh;
+  justify-content: center;
+}
+
+.st-pin {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+}
+
+.st-phone {
+  width: min(236px, 62vw);
+  padding: 10px;
+  border-radius: 40px;
+  background: #141414;
+  box-sizing: border-box;
+}
+
+.st-screen {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1170 / 2532;
+  border-radius: 31px;
+  overflow: hidden;
+  background: #000;
+}
+
+.st-shot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.st-caps {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  max-width: 340px;
+  min-height: 96px;
+}
+
+.st-cap {
+  grid-area: 1 / 1;
+  margin: 0;
+  text-align: center;
+  font: 400 clamp(26px, 7.4vw, 34px)/1.15 var(--serif);
+}
+
+.st-seq-static {
+  height: auto;
+  min-height: 0;
+  padding: 72px 24px;
+  align-items: center;
+}
+
+.st-step {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.st-cap-static {
+  font: 400 clamp(26px, 7.4vw, 34px)/1.15 var(--serif);
+  max-width: 320px;
+}
+
+/* Closing */
+.st-end {
+  align-items: center;
+  text-align: center;
+}
+
+.st-end-mark {
+  width: min(160px, 44vw);
+}
+
+.st-cta {
+  display: inline-block;
+  color: #F2F1EF;
+  font: 400 clamp(30px, 8.6vw, 40px)/1.1 var(--serif);
+  text-decoration: none;
+  border-bottom: 3px solid #E5402B;
+  padding-bottom: 6px;
+  word-break: break-all;
+}
+
+.st-cta:focus-visible {
+  outline: 2px solid #F2F1EF;
+  outline-offset: 4px;
+}
