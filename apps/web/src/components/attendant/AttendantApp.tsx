@@ -1,22 +1,34 @@
 "use client";
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import type { HospitalDTO, Language } from "@app/shared";
-import type { RequestFields } from "@/features/types";
+import type { BloodGroup, HospitalDTO, Language, RequestDTO } from "@app/shared";
+import type { PhoneStep, PromptKey, RequestFields, RequiredField } from "@/features/types";
 import { useAttendant } from "@/features/attendant/useAttendant";
 import { getApi } from "@/lib/get-api";
 import { CardSwap } from "./CardSwap";
+import { ClarifyingCard } from "./ClarifyingCard";
+import { ClosedCard } from "./ClosedCard";
+import { ClosedTop } from "./ClosedTop";
 import { ConfirmCard } from "./ConfirmCard";
+import { DispatchCard } from "./DispatchCard";
+import { DispatchTop } from "./DispatchTop";
 import { Dock } from "./Dock";
 import { LangCard } from "./LangCard";
 import { IdleCard } from "./IdleCard";
+import { PhoneShareCard } from "./PhoneShareCard";
 import { Reveal } from "@/components/ui/Reveal";
 import { Mark } from "./Mark";
 import { Pill } from "./Pill";
 import { TopBar } from "./TopBar";
-import { TranscriptCard } from "./TranscriptCard";
 
-type AttendantViewMode = "home" | "idle" | "listening" | "confirming" | "other";
+type AttendantViewMode =
+  | "home"
+  | "idle"
+  | "listening"
+  | "clarifying"
+  | "confirming"
+  | "dispatching"
+  | "closed";
 
 type AttendantShellProps = {
   mode: AttendantViewMode;
@@ -24,7 +36,6 @@ type AttendantShellProps = {
   interim: string;
   level: number;
   isListening: boolean;
-  lastSpoken: string;
   language: Language;
   /** true until the loader has handed over to the static home mark */
   booting: boolean;
@@ -33,18 +44,31 @@ type AttendantShellProps = {
   onBackHome: () => void;
   onTapMic: () => void;
   onStop: () => void;
+  onReset?: () => void;
+  onCancelRequest?: () => void;
+  onStartListening?: () => void;
   onSubmitText?: (text: string) => void;
-  /** Stop the mic but stay on the Listening screen (keyboard mode). */
+  /** Stop the mic but stay on the Listening/Clarifying screen (keyboard mode). */
   onPauseMic?: () => void;
   onLanguageChange?: (l: Language) => void;
   fields?: Partial<RequestFields>;
+  askField?: RequiredField | null;
+  promptKey?: PromptKey | null;
+  showTapGrid?: boolean;
+  lastSpoken?: string;
+  onTapGroup?: (bloodGroup: BloodGroup) => void;
   onSetFields?: (f: Partial<RequestFields>) => void;
   onYes?: () => void;
   onNo?: () => void;
+  request?: RequestDTO | null;
+  phoneStep?: PhoneStep;
+  pendingPhone?: string | null;
+  onSavePhone?: (phone: string) => void;
+  onSkipPhone?: () => void;
 };
 
 function noop() {
-  // TODO: implement secondary controls (settings, back, change location, keyboard)
+  // TODO: implement secondary controls (settings, change location)
 }
 
 function subscribeNoop() {
@@ -57,7 +81,6 @@ function AttendantShell({
   interim,
   level,
   isListening,
-  lastSpoken,
   language,
   booting,
   onLoaderCycle,
@@ -65,25 +88,40 @@ function AttendantShell({
   onBackHome,
   onTapMic,
   onStop,
+  onReset,
+  onCancelRequest,
+  onStartListening,
   onSubmitText,
   onPauseMic,
   onLanguageChange,
   fields = {},
+  askField = null,
+  promptKey = null,
+  showTapGrid = false,
+  lastSpoken = "",
+  onTapGroup,
   onSetFields,
   onYes,
   onNo,
+  request = null,
+  phoneStep = "none",
+  pendingPhone = null,
+  onSavePhone,
+  onSkipPhone,
 }: AttendantShellProps) {
   const [typing, setTyping] = useState(false);
   const [langOpen, setLangOpen] = useState(false);
+  const [phoneOpen, setPhoneOpen] = useState(false);
   const [pendingLang, setPendingLang] = useState<Language>(language);
-  // the screen we came from, so Idle can blur back in after Listening (not on first load or Home → Idle)
+  // the screen we came from, so Idle can blur back in after another screen (not on first load or Home -> Idle)
   const [prevMode, setPrevMode] = useState(mode);
   const [cameFromOther, setCameFromOther] = useState(false);
   if (prevMode !== mode) {
     setPrevMode(mode);
-    setCameFromOther(prevMode === "listening" || prevMode === "other");
-    if (mode !== "listening") setTyping(false);
+    setCameFromOther(prevMode !== "home" && prevMode !== "idle");
+    if (mode !== "listening" && mode !== "clarifying") setTyping(false);
     if (langOpen) setLangOpen(false);
+    if (phoneOpen) setPhoneOpen(false);
   }
 
   const isHomeOrIdle = mode === "home" || mode === "idle";
@@ -101,23 +139,65 @@ function AttendantShell({
         ? "Idle"
         : mode === "listening"
           ? "Listening"
-          : "Haan";
+          : mode === "clarifying"
+            ? "Clarifying"
+            : mode === "confirming"
+              ? "Confirming"
+              : mode === "dispatching"
+                ? "Dispatching"
+                : "Closed";
 
   const openLang = () => {
     setPendingLang(language);
     setTyping(false);
     setLangOpen(true);
-    if (mode === "listening") onPauseMic?.(); // no mic while choosing
+    if (mode === "listening" || mode === "clarifying") onPauseMic?.(); // no mic while choosing
   };
   const closeLang = () => {
     setLangOpen(false);
     if (pendingLang !== language) onLanguageChange?.(pendingLang); // re-asks in the new language
     else if (mode === "listening") onTapMic(); // nothing changed: listen again
+    else if (mode === "clarifying") onStartListening?.();
   };
   const onLanguageClick = () => (langOpen ? closeLang() : openLang());
 
   const isConfirming = mode === "confirming";
-  const lastSpokenHasDevanagari = /[\u0900-\u097F]/.test(lastSpoken);
+  const isClarifying = mode === "clarifying";
+  const isDispatching = mode === "dispatching";
+  const isClosed = mode === "closed";
+
+  const topClassName = isConfirming
+    ? "top top--confirm"
+    : isDispatching
+      ? "top dp-top"
+      : isClosed
+        ? "top cls-top"
+        : "top top--orb";
+
+  const handleBack = mode === "listening" ? onStop : (onReset ?? onStop);
+
+  const handlePrimaryClick = () => {
+    if (langOpen) {
+      closeLang();
+      return;
+    }
+    if (isClarifying) {
+      if (isListening) onPauseMic?.();
+      else onStartListening?.();
+      return;
+    }
+    onStop();
+  };
+
+  const dockMode = isConfirming
+    ? "confirming"
+    : isClarifying
+      ? "clarifying"
+      : isDispatching
+        ? "dispatching"
+        : isClosed
+          ? "closed"
+          : "listening";
 
   return (
     <main className="stage">
@@ -192,50 +272,79 @@ function AttendantShell({
             </div>
           </>
         ) : (
-          // listening and the not-yet-built screens share one tree, so the orb, bar and dock never remount
+          // listening, clarifying, confirming, dispatching, and closed share one tree so the bar, card, and dock never remount
           <>
-            <div className={`top ${isConfirming ? "top--confirm" : "top--orb"}`}>
-              <TopBar leftKind="back" onLeftClick={onStop} />
+            <div className={topClassName}>
+              <TopBar leftKind="back" onLeftClick={handleBack} />
               {isConfirming ? (
                 <div className="top__body">
                   <p className="t-kick">{hospital?.city ?? ""}</p>
                   <h1 className="t-title">{hospital?.name ?? ""}</h1>
                 </div>
+              ) : isDispatching ? (
+                <DispatchTop hospital={hospital} request={request} fields={fields} />
+              ) : isClosed ? (
+                <ClosedTop request={request} />
               ) : (
                 <Mark variant="orb" level={level} active={isListening} />
               )}
             </div>
             <CardSwap
-              showBack={langOpen}
+              showBack={isDispatching ? phoneOpen : langOpen}
               front={
                 isConfirming ? (
                   <ConfirmCard fields={fields} onSet={(f) => onSetFields?.(f)} />
-                ) : mode === "listening" ? (
-                  <TranscriptCard
-                    interim={interim}
+                ) : isClarifying ? (
+                  <ClarifyingCard
+                    askField={askField}
                     language={language}
                     typing={typing}
+                    spoken={lastSpoken}
+                    onTapGroup={(g) => onTapGroup?.(g)}
                     onSubmitText={(t) => {
                       setTyping(false);
                       onSubmitText?.(t);
                     }}
                   />
+                ) : isDispatching ? (
+                  <DispatchCard
+                    request={request}
+                    phoneStep={phoneStep}
+                    attendantPhoneMasked={request?.attendantPhoneMasked ?? null}
+                  />
+                ) : isClosed ? (
+                  <ClosedCard request={request} />
                 ) : (
-                  // TODO(A07a-2): plug in clarifying, confirming, dispatching, and closed screens
-                  <div className="mid-body mid--c">
-                    <div
-                      className="tx"
-                      lang={lastSpokenHasDevanagari || language === "hi" ? "hi" : undefined}
-                    >
-                      {lastSpoken ? <Reveal text={lastSpoken} delay={50} /> : null}
-                    </div>
-                  </div>
+                  <ClarifyingCard
+                    askField={null}
+                    language={language}
+                    typing={typing}
+                    spoken={lastSpoken}
+                    onTapGroup={(g) => onTapGroup?.(g)}
+                    onSubmitText={(t) => {
+                      setTyping(false);
+                      onSubmitText?.(t);
+                    }}
+                  />
                 )
               }
-              back={<LangCard language={language} onPick={setPendingLang} />}
+              back={
+                isDispatching ? (
+                  <PhoneShareCard
+                    phoneStep={phoneStep}
+                    pendingPhone={pendingPhone}
+                    attendantPhoneMasked={request?.attendantPhoneMasked ?? null}
+                    onSavePhone={(p) => onSavePhone?.(p)}
+                    onSkipPhone={() => onSkipPhone?.()}
+                    onClose={() => setPhoneOpen(false)}
+                  />
+                ) : (
+                  <LangCard language={language} onPick={setPendingLang} />
+                )
+              }
             />
             <Dock
-              mode={isConfirming ? "confirming" : "listening"}
+              mode={dockMode}
               onYes={onYes}
               onNo={onNo}
               level={level}
@@ -243,11 +352,17 @@ function AttendantShell({
               language={language}
               langOpen={langOpen}
               onLanguageClick={onLanguageClick}
-              onPrimaryClick={langOpen ? closeLang : onStop}
+              onPrimaryClick={handlePrimaryClick}
               onKeyboardClick={() => {
                 if (!typing) onPauseMic?.(); // no mic while typing
                 setTyping((v) => !v);
               }}
+              bloodBankPhone={hospital?.bloodBankPhone ?? null}
+              phoneOpen={phoneOpen}
+              phoneShared={phoneStep === "done" || Boolean(request?.attendantPhoneMasked)}
+              onSharePhoneClick={() => setPhoneOpen((v) => !v)}
+              onCancelRequest={onCancelRequest}
+              onNewRequest={onReset}
             />
           </>
         )}
@@ -262,7 +377,7 @@ function AttendantSession() {
     () => new URLSearchParams(window.location.search).get("h"),
     [],
   );
-  const { snapshot, send, tapMic, stop, stopListening, submitText, interim, level, isListening, lastSpoken } = useAttendant({
+  const { snapshot, send, tapMic, stop, startListening, stopListening, submitText, interim, level, isListening, lastSpoken } = useAttendant({
     api,
     hospitalSlug,
     voice: true,
@@ -311,12 +426,28 @@ function AttendantSession() {
     mode = showHome ? "home" : "idle";
   } else if (snapshot.matches("listening")) {
     mode = "listening";
+  } else if (snapshot.matches("clarifying")) {
+    mode = "clarifying";
   } else if (snapshot.matches("confirming")) {
     mode = "confirming";
+  } else if (snapshot.matches("dispatching")) {
+    mode = "dispatching";
   } else {
-    // TODO(A07a-2): route clarifying, confirming, dispatching, closed states here
-    mode = "other";
+    mode = "closed";
   }
+
+  const handleReset = () => {
+    stop();
+    send({ type: "RESET" });
+  };
+
+  const handleCancelRequest = () => {
+    const requestId = snapshot.context.request?.id;
+    if (requestId) {
+      void api.cancelRequest(requestId).catch(() => {});
+    }
+    handleReset();
+  };
 
   return (
     <AttendantShell
@@ -325,7 +456,6 @@ function AttendantSession() {
       interim={interim}
       level={level}
       isListening={isListening}
-      lastSpoken={lastSpoken}
       language={snapshot.context.language}
       booting={!settled}
       onLoaderCycle={() => {
@@ -335,13 +465,26 @@ function AttendantSession() {
       onBackHome={() => setShowHome(true)}
       onTapMic={tapMic}
       onStop={stop}
+      onReset={handleReset}
+      onCancelRequest={handleCancelRequest}
+      onStartListening={() => void startListening()}
       onSubmitText={submitText}
       onPauseMic={stopListening}
       fields={snapshot.context.fields}
+      askField={snapshot.context.askField}
+      promptKey={snapshot.context.prompt?.key ?? null}
+      showTapGrid={snapshot.context.showTapGrid}
+      lastSpoken={lastSpoken}
+      onTapGroup={(bloodGroup) => send({ type: "TAP_GROUP", bloodGroup })}
       onSetFields={(fields) => send({ type: "SET_FIELDS", fields })}
       onYes={() => send({ type: "TAP_YES" })}
       onNo={() => send({ type: "TAP_NO" })}
       onLanguageChange={(language) => send({ type: "SET_LANGUAGE", language })}
+      request={snapshot.context.request}
+      phoneStep={snapshot.context.phoneStep}
+      pendingPhone={snapshot.context.pendingPhone}
+      onSavePhone={(phone) => send({ type: "TAP_PHONE", phone })}
+      onSkipPhone={() => send({ type: "SKIP_PHONE" })}
     />
   );
 }
@@ -361,7 +504,6 @@ export function AttendantApp() {
         interim=""
         level={0}
         isListening={false}
-        lastSpoken=""
         language="hi"
         booting
         onFindBlood={noop}
