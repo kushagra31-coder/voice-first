@@ -1,7 +1,7 @@
 "use client";
 
 import type { RequestDTO } from "@app/shared";
-import { alertStatusView } from "@/features/attendant/viewModel";
+import { alertStatusView, plural } from "@/features/attendant/viewModel";
 
 type LockedDonorsCardProps = {
   request: RequestDTO | null;
@@ -27,7 +27,7 @@ export function LockedDonorsCard({ request }: LockedDonorsCardProps) {
         <div className="dp-lock__head">
           <p className="dp-lock__count" aria-live="polite">
             <span className="dp-lock__n">{confirmed}</span>
-            <span className="dp-lock__label">donors confirmed</span>
+            <span className="dp-lock__label">{plural(confirmed, "donor", "donors")} confirmed</span>
           </p>
           <p className="dp-lock__alt">{alerted} alerted within 5 km</p>
         </div>

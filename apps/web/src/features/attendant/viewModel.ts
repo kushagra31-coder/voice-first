@@ -22,6 +22,11 @@ export function formatUnits(units: number): string {
   return units === 1 ? "1 unit" : `${units} units`;
 }
 
+/** Picks the noun form for a count: `plural(1, "donor", "donors")` is "donor". */
+export function plural(count: number, singular: string, pluralForm: string): string {
+  return count === 1 ? singular : pluralForm;
+}
+
 export function formatPhoneDisplay(phone: string): string {
   const match = /^\+91(\d{5})(\d{5})$/.exec(phone.trim());
   if (match) {
