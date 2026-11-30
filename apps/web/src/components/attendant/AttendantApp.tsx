@@ -13,12 +13,19 @@ import {
   isValidOtp,
 } from "@/features/attendant/detailsUnlock";
 import { useOtpAutofill } from "@/features/attendant/useOtpAutofill";
+import {
+  commitPatch,
+  editStartDraft,
+  type EditField,
+} from "@/features/attendant/confirmView";
 import { getApi } from "@/lib/get-api";
 import { CardSwap } from "./CardSwap";
 import { ClarifyingCard } from "./ClarifyingCard";
 import { ClosedCard } from "./ClosedCard";
 import { ClosedTop } from "./ClosedTop";
 import { ConfirmCard } from "./ConfirmCard";
+import { ConfirmTop } from "./ConfirmTop";
+import { FieldPicker } from "./FieldPicker";
 import { DispatchCard } from "./DispatchCard";
 import { DispatchTop } from "./DispatchTop";
 import { Dock } from "./Dock";
@@ -64,6 +71,8 @@ type AttendantShellProps = {
   onSubmitText?: (text: string) => void;
   /** Stop the mic but stay on the Listening/Clarifying screen (keyboard mode). */
   onPauseMic?: () => void;
+  /** Hold the mic off (true) or release the hold (false). Used while a Confirming picker is open. */
+  onMicHold?: (hold: boolean) => void;
   onLanguageChange?: (l: Language) => void;
   fields?: Partial<RequestFields>;
   askField?: RequiredField | null;
@@ -109,6 +118,7 @@ function AttendantShell({
   onStartListening,
   onSubmitText,
   onPauseMic,
+  onMicHold,
   onLanguageChange,
   fields = {},
   askField = null,
@@ -129,6 +139,13 @@ function AttendantShell({
   const [langOpen, setLangOpen] = useState(false);
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [pendingLang, setPendingLang] = useState<Language>(language);
+  // Confirming: which value's picker is shown, whether it is open, its draft, and a count so each opening remounts the picker
+  const [editField, setEditField] = useState<EditField>("units");
+  const [editOpen, setEditOpen] = useState(false);
+  const [editDraft, setEditDraft] = useState<Partial<RequestFields>>({});
+  const [editCount, setEditCount] = useState(0);
+  // was the mic live when the picker opened? then Cancel (or a no-change Done) turns it back on
+  const [editResumeMic, setEditResumeMic] = useState(false);
   // donor details unlock (UI state; the attendant machine is unchanged)
   const [unlock, dispatchUnlock] = useReducer(detailsUnlockReducer, INITIAL_UNLOCK_STATE);
   // which layer the Dispatching back card shows: the verify card while locked, the share-phone card once unlocked
@@ -142,6 +159,7 @@ function AttendantShell({
     if (mode !== "listening" && mode !== "clarifying") setTyping(false);
     if (langOpen) setLangOpen(false);
     if (phoneOpen) setPhoneOpen(false);
+    if (editOpen) setEditOpen(false);
     // every route out of a request (New request, Stop, Back) passes through idle; a new one starts at listening
     if (mode === "home" || mode === "idle" || mode === "listening") {
       dispatchUnlock({ type: "RESET" });
@@ -227,6 +245,39 @@ function AttendantShell({
   const isDispatching = mode === "dispatching";
   const isClosed = mode === "closed";
 
+  // Confirming: a tapped word opens its picker. The mic is held off for as long as the picker is open,
+  // so a spoken "haan" cannot confirm mid-edit (also covers an auto-listen that fires after a readback).
+  const openEdit = (field: EditField) => {
+    setEditField(field);
+    setEditDraft(editStartDraft(field, fields));
+    setEditCount((n) => n + 1);
+    setEditResumeMic(isListening);
+    setEditOpen(true);
+    onMicHold?.(true);
+  };
+  // release the hold whenever the picker closes, including a mode change or unmount
+  useEffect(() => {
+    if (!editOpen) return;
+    return () => onMicHold?.(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editOpen]);
+  // Done (apply) or Cancel (discard): either way the sentence comes back.
+  // A sent patch re-reads the summary and auto-listens after the readback, so the mic is only
+  // restarted here when nothing was sent (restarting during a readback races the TTS).
+  const closeEdit = (apply: boolean) => {
+    setEditOpen(false);
+    onMicHold?.(false);
+    let sent = false;
+    if (apply) {
+      const patch = commitPatch(editField, editDraft, fields);
+      if (patch) {
+        onSetFields?.(patch);
+        sent = true;
+      }
+    }
+    if (!sent && editResumeMic && mode === "confirming") onStartListening?.();
+  };
+
   const backIsPhone = backMode === "phone" && (isDispatching || isClosed);
 
   const topClassName = isConfirming
@@ -239,7 +290,12 @@ function AttendantShell({
         ? "top cls-top"
         : "top top--orb";
 
-  const handleBack = mode === "listening" ? onStop : (onReset ?? onStop);
+  // with a picker open, the back arrow only closes it (discarding the draft)
+  const handleBack = editOpen
+    ? () => closeEdit(false)
+    : mode === "listening"
+      ? onStop
+      : (onReset ?? onStop);
 
   const handlePrimaryClick = () => {
     if (langOpen) {
@@ -342,10 +398,7 @@ function AttendantShell({
             <div className={topClassName}>
               <TopBar leftKind="back" onLeftClick={handleBack} />
               {isConfirming ? (
-                <div className="top__body">
-                  <p className="t-kick">{hospital?.city ?? ""}</p>
-                  <h1 className="t-title">{hospital?.name ?? ""}</h1>
-                </div>
+                <ConfirmTop hospital={hospital} fields={fields} />
               ) : isDispatching ? (
                 <DispatchTop hospital={hospital} request={request} fields={fields} />
               ) : isClosed ? (
@@ -365,11 +418,13 @@ function AttendantShell({
                   ? backIsPhone
                     ? phoneOpen
                     : verifyOpen
-                  : langOpen
+                  : isConfirming
+                    ? editOpen
+                    : langOpen
               }
               front={
                 isConfirming ? (
-                  <ConfirmCard fields={fields} onSet={(f) => onSetFields?.(f)} />
+                  <ConfirmCard fields={fields} onEdit={openEdit} />
                 ) : isClarifying ? (
                   <ClarifyingCard
                     askField={askField}
@@ -409,7 +464,14 @@ function AttendantShell({
                 )
               }
               back={
-                backIsPhone ? (
+                isConfirming ? (
+                  <FieldPicker
+                    key={editCount}
+                    field={editField}
+                    draft={editDraft}
+                    onDraft={(patch) => setEditDraft((d) => ({ ...d, ...patch }))}
+                  />
+                ) : backIsPhone ? (
                   <PhoneShareCard
                     phoneStep={phoneStep}
                     pendingPhone={pendingPhone}
@@ -440,6 +502,9 @@ function AttendantShell({
               mode={dockMode}
               onYes={onYes}
               onNo={onNo}
+              editing={editOpen}
+              onEditDone={() => closeEdit(true)}
+              onEditCancel={() => closeEdit(false)}
               level={level}
               active={isListening}
               language={language}
@@ -477,7 +542,7 @@ function AttendantSession() {
     () => new URLSearchParams(window.location.search).get("h"),
     [],
   );
-  const { snapshot, send, tapMic, stop, startListening, stopListening, submitText, interim, level, isListening, isSpeaking, speakLevel, lastSpoken } = useAttendant({
+  const { snapshot, send, tapMic, stop, startListening, stopListening, setMicHold, submitText, interim, level, isListening, isSpeaking, speakLevel, lastSpoken } = useAttendant({
     api,
     hospitalSlug,
     voice: true,
@@ -572,6 +637,7 @@ function AttendantSession() {
       onStartListening={() => void startListening()}
       onSubmitText={submitText}
       onPauseMic={stopListening}
+      onMicHold={setMicHold}
       fields={snapshot.context.fields}
       askField={snapshot.context.askField}
       promptKey={snapshot.context.prompt?.key ?? null}

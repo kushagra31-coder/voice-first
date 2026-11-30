@@ -754,51 +754,6 @@
   text-wrap: balance;
 }
 
-.mid .sent {
-  max-width: 310px;
-  font: 400 21px/2.05 var(--serif);
-  color: var(--on-dark);
-}
-
-.sent select,
-.sent input {
-  appearance: none;
-  -webkit-appearance: none;
-  field-sizing: content;
-  min-width: 1ch;
-  height: 34px;
-  margin: 0 2px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 12px;
-  background-color: var(--paper);
-  color: var(--ink);
-  font: 500 19px/1 var(--sans);
-  text-align: center;
-  text-align-last: center;
-  vertical-align: middle;
-  cursor: pointer;
-}
-
-.sent select {
-  padding-right: 28px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E5402B' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 8px center;
-  background-size: 14px;
-}
-
-.sent select:focus-visible,
-.sent input:focus-visible {
-  outline: 2px solid var(--red-2);
-  outline-offset: 2px;
-}
-
-.sent option {
-  font: 16px var(--sans);
-  color: #141414;
-}
-
 .mid .kick {
   font: 600 11px/1 var(--sans);
   letter-spacing: .14em;
@@ -2040,6 +1995,238 @@
 
 @media (prefers-reduced-motion: reduce) {
   .dp-otp__cell.is-filled {
+    animation: none;
+  }
+}
+
+/* ============ CONFIRM TICKET + PICKERS ============ */
+/* Grey card: the sentence is the hero. Every value is a red word with a dotted underline. */
+
+.mid .cf-confirm {
+  justify-content: center;
+  align-items: stretch;
+  gap: 14px;
+  text-align: left;
+}
+
+.mid .cf-sentence {
+  margin: 0;
+  font: 400 30px/1.15 var(--serif);
+  color: var(--on-dark);
+  text-wrap: pretty;
+}
+
+.mid .cf-hint {
+  margin: 0;
+  font: 400 13px/1.3 var(--sans);
+  color: var(--muted-on-dark);
+}
+
+/* the tappable words: text only, generous hit area via ::before */
+.mid .cf-word {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--red);
+  font: inherit;
+  text-decoration: underline dotted;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: .18em;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+
+/* hit area: 5px above and below so neighbouring lines do not overlap much (8px at most) */
+.mid .cf-word::before {
+  content: "";
+  position: absolute;
+  inset: -5px -6px;
+}
+
+.mid .cf-word:focus-visible {
+  outline: 2px solid var(--red-2);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+/* the changed word blur-ins again (keyed on its value) */
+.cf-word__text {
+  animation: blurin .45s var(--ease-out) both;
+}
+
+/* ticket: the top card on Confirming */
+.cf-ticket {
+  gap: 10px;
+}
+
+.cf-ticket__kick {
+  margin: 0;
+}
+
+.cf-ticket__glyph {
+  margin: 0;
+  font: 400 104px/.9 var(--serif);
+  letter-spacing: -.04em;
+  color: var(--ink);
+}
+
+.cf-ticket__blood,
+.cf-ticket__part {
+  display: inline-block;
+  animation: blurin .5s var(--ease-out) both;
+}
+
+.cf-ticket__line {
+  margin: 0;
+  font: 600 18px/1.2 var(--sans);
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+/* picker card */
+.cf-picker {
+  gap: 10px;
+}
+
+.cf-picker .mid__h {
+  margin-bottom: 0;
+}
+
+/* tiles (blood group 4 columns, component 1 column): flat, 64px+ tall */
+.mid .cf-tiles {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.mid .cf-tiles--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.mid .cf-tiles--1 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* beats ".phone button" (background, border, cursor) */
+.phone button.cf-tile {
+  min-height: 64px;
+  padding: 0 8px;
+  border-radius: 16px;
+  background: var(--card-2);
+  color: var(--on-dark);
+  font: 400 26px/1 var(--serif);
+  display: grid;
+  place-items: center;
+  transition: background-color .15s ease, color .15s ease, transform .12s ease;
+}
+
+.phone button.cf-tile:active {
+  transform: scale(.97);
+}
+
+.phone button.cf-tile.is-on {
+  background: var(--red);
+  color: #fff;
+}
+
+.phone button.cf-tile:focus-visible {
+  outline: 2px solid var(--red-2);
+  outline-offset: 2px;
+}
+
+/* units wheel: same mask as the language wheel */
+.cf-wheel {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
+}
+
+/* slip: one real input drawn as six cells (same pattern as the OTP cells) */
+.cf-slip-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.cf-slip {
+  position: relative;
+  display: grid;
+}
+
+.cf-slip__cells {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cf-slip__cell {
+  height: 60px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: var(--card-2);
+  color: var(--on-dark);
+  font: 400 36px/1 var(--serif);
+  border: 1.5px solid transparent;
+  transition: border-color .3s ease, background-color .3s ease;
+}
+
+/* the 5th and 6th digits are optional: a quieter cell */
+.cf-slip__cell.is-opt {
+  background: rgba(255, 255, 255, .06);
+}
+
+.cf-slip__cell.is-filled {
+  animation: blurin .35s ease both;
+}
+
+.cf-slip__cell.is-next {
+  border-color: rgba(255, 255, 255, .35);
+}
+
+.cf-slip:focus-within .cf-slip__cell.is-next {
+  border-color: var(--red-2);
+}
+
+.cf-slip__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: 16px;
+  cursor: text;
+}
+
+.mid .cf-slip__hint {
+  margin: 0;
+  font: 400 13px/1.3 var(--sans);
+  color: var(--muted-on-dark);
+  text-align: center;
+}
+
+/* dock while a picker is open: keeps Done centred next to the round Cancel */
+.cf-dock-spacer {
+  flex: none;
+  width: 52px;
+  height: 52px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-word__text,
+  .cf-ticket__blood,
+  .cf-ticket__part,
+  .cf-slip__cell.is-filled {
     animation: none;
   }
 }

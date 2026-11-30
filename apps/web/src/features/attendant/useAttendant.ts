@@ -131,7 +131,18 @@ export function useAttendant({ api, hospitalSlug = null, voice = true }: UseAtte
     setSpeakLevel(0);
   }, []);
 
+  /** While held, nothing listens (a picker is open on Confirming: a spoken "haan" must not confirm mid-edit). */
+  const micHoldRef = useRef(false);
+  const setMicHold = useCallback(
+    (hold: boolean) => {
+      micHoldRef.current = hold;
+      if (hold) stopListening();
+    },
+    [stopListening],
+  );
+
   const startListening = useCallback(async () => {
+    if (micHoldRef.current) return;
     stopListening();
     silence();
     const lang = actor.getSnapshot().context.language;
@@ -139,8 +150,9 @@ export function useAttendant({ api, hospitalSlug = null, voice = true }: UseAtte
     setIsListening(true);
     const session = sessionRef.current;
     let handled = false; // a final transcript, an error or a noise event already moved the machine on
+    let handle: MicLevelHandle;
     try {
-      micRef.current = await startMicLevel({
+      handle = await startMicLevel({
         onLevel: setLevel,
         onNoise: () => {
           push("stt", "noise without speech (3 s)");
@@ -155,6 +167,14 @@ export function useAttendant({ api, hospitalSlug = null, voice = true }: UseAtte
       send({ type: "STT_ERROR", error: "not-allowed" });
       return;
     }
+    // the hold may have been set while the mic was opening: release the new handle at once
+    if (micHoldRef.current) {
+      handle.stop();
+      setIsListening(false);
+      setLevel(0);
+      return;
+    }
+    micRef.current = handle;
     sttRef.current = listenOnce(lang, {
       isComplete: (text) => isAnswerComplete(actor.getSnapshot(), text),
       onInterim: (t) => {
@@ -299,5 +319,6 @@ export function useAttendant({ api, hospitalSlug = null, voice = true }: UseAtte
     submitText,
     startListening,
     stopListening,
+    setMicHold,
   };
 }

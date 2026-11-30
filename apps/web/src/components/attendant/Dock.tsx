@@ -1,6 +1,6 @@
 "use client";
 
-import { KeyboardIcon, PhoneIcon, PlusIcon, ShareIcon, StopIcon } from "@/components/ui/icons";
+import { BackIcon, KeyboardIcon, PhoneIcon, PlusIcon, ShareIcon, StopIcon } from "@/components/ui/icons";
 import { Reveal } from "@/components/ui/Reveal";
 import { unlockPillLabel, type UnlockStep } from "@/features/attendant/detailsUnlock";
 import type { Language } from "@app/shared";
@@ -20,6 +20,10 @@ type DockProps = {
   onLanguageClick?: () => void;
   onYes?: () => void;
   onNo?: () => void;
+  /** Confirming: a field picker is open. Yes/No give way to Cancel and Done. */
+  editing?: boolean;
+  onEditDone?: () => void;
+  onEditCancel?: () => void;
   bloodBankPhone?: string | null;
   phoneOpen?: boolean;
   phoneShared?: boolean;
@@ -45,6 +49,9 @@ export function Dock({
   onLanguageClick,
   onYes,
   onNo,
+  editing = false,
+  onEditDone,
+  onEditCancel,
   bloodBankPhone = null,
   phoneOpen = false,
   phoneShared = false,
@@ -56,6 +63,26 @@ export function Dock({
   onGetDetails,
   onSubmitPhone,
 }: DockProps) {
+  if (mode === "confirming" && editing) {
+    // picker open: Cancel discards the draft, Done applies it. The spacer keeps Done centred.
+    return (
+      <div className="dock" inert={inert} aria-hidden={inert || undefined}>
+        <button
+          type="button"
+          className="round t-dark"
+          aria-label="Cancel change"
+          onClick={onEditCancel}
+        >
+          <BackIcon />
+        </button>
+        <Pill onClick={onEditDone} ariaLabel="Done">
+          <Reveal text="Done" delay={60} />
+        </Pill>
+        <span className="cf-dock-spacer" aria-hidden="true" />
+      </div>
+    );
+  }
+
   if (mode === "confirming") {
     return (
       <div className="dock" inert={inert} aria-hidden={inert || undefined}>
