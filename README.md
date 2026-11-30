@@ -10,6 +10,10 @@ Voice-first emergency blood dispatch for Indian hospitals. One sentence in Hindi
 
 *Built for **India Runs on Voice** (Scaler × Wispr Flow), Round 2 · Theme: Healthcare access*
 
+### 🔴 Live demo: [haan.adarzhpawar.workers.dev](https://haan.adarzhpawar.workers.dev)
+
+Try it in Chrome or Edge — no install, no login. Speak a blood request and watch matching donors answer.
+
 <br />
 
 <img src="docs/assets/screens/1-home.png" alt="Home" width="230" />&nbsp;&nbsp;
@@ -19,6 +23,14 @@ Voice-first emergency blood dispatch for Indian hospitals. One sentence in Hindi
 </div>
 
 ---
+
+## Try it live
+
+**Live demo: https://haan.adarzhpawar.workers.dev**
+
+Open it in Chrome or Edge on any phone or laptop, allow the microphone, and speak one sentence — for example *"2 unit O negative chahiye, slip 4821."* The full flow (speak → read-back → donor matching → live confirmation → auto-close) runs in the browser. Anything that would need an external API key shows "key not set" and is simulated, so the live demo never breaks.
+
+To run it yourself instead: `docker compose up --build`, then open http://localhost:3000.
 
 ## The problem
 
