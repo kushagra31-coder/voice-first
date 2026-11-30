@@ -904,3 +904,257 @@
     transform: none !important;
   }
 }
+
+/* ============ DONOR JOIN ============ */
+/* Rules are scoped under .phone so they beat the generic `.phone button` reset (0,1,1). */
+
+.phone .dj-top {
+  flex: 0 0 min(240px, 32vh);
+  flex: 0 0 min(240px, 32dvh);
+}
+
+.phone .dj-back {
+  width: 44px;
+  height: 44px;
+}
+
+.dj-title {
+  font: 400 40px/.98 var(--serif);
+  letter-spacing: -.01em;
+  text-wrap: balance;
+  color: var(--ink);
+}
+
+.dj-title .blur-text {
+  margin: 0;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+.phone .dj-top .top__body {
+  animation: blurin .5s ease .1s both;
+}
+
+/* scrollable form inside the grey card: no visible scrollbar */
+.phone .dj-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding: 6px;
+  margin: -6px;
+}
+
+.phone .dj-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.phone .dj-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.phone .dj-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.phone .dj-label {
+  display: block;
+  font: 600 11px/1.2 var(--sans);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted-on-dark);
+}
+
+.phone .dj-hint {
+  margin: 0;
+  font: 400 13px/1.4 var(--sans);
+  color: var(--muted-on-dark);
+}
+
+.phone .dj-hint--warn {
+  color: var(--red-text);
+}
+
+.phone .dj-input {
+  width: 100%;
+  min-width: 0;
+  height: 52px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 17px/1.2 var(--sans);
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.phone .dj-input::placeholder {
+  color: var(--muted);
+}
+
+.phone .dj-input:focus-visible {
+  outline: 3px solid var(--red-2);
+  outline-offset: 2px;
+}
+
+.phone .dj-phone {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.phone .dj-phone .dj-input {
+  flex: 1 1 auto;
+  width: auto;
+}
+
+.phone .dj-prefix {
+  flex: none;
+  min-width: 56px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--paper-2);
+  color: var(--ink);
+  font: 600 17px/1 var(--sans);
+}
+
+/* chips: radio buttons, >= 44px tap target */
+.phone .dj-chips {
+  display: grid;
+  gap: 8px;
+}
+
+.phone .dj-chips--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.phone .dj-chips--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.phone .dj-chip {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, .28);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--on-dark);
+  font: 600 16px/1.15 var(--sans);
+  text-align: center;
+  overflow-wrap: anywhere;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color .15s ease, color .15s ease;
+}
+
+.phone .dj-chip[aria-checked="true"] {
+  background: var(--paper);
+  border-color: var(--paper);
+  color: var(--ink);
+}
+
+/* location button */
+.phone .dj-loc {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid rgba(255, 255, 255, .28);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--on-dark);
+  font: 600 16px/1.2 var(--sans);
+  cursor: pointer;
+}
+
+.phone .dj-loc .ic {
+  width: 18px;
+  height: 18px;
+}
+
+.phone .dj-loc[data-state="saved"] {
+  background: rgba(47, 163, 107, .16);
+  border-color: rgba(79, 203, 142, .45);
+  color: var(--green-text);
+}
+
+.phone .dj-loc:disabled {
+  opacity: .6;
+  cursor: progress;
+}
+
+/* footer above the dock: hint and submit error */
+.phone .dj-foot {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 18px 0;
+}
+
+.phone .dj-error {
+  margin: 0;
+  font: 600 14px/1.35 var(--sans);
+  color: var(--red-text);
+}
+
+/* submit pill: disabled look beats `.phone button.pill` (red) */
+.phone button.dj-submit:disabled {
+  background: var(--card-2);
+  color: var(--muted-on-dark);
+  cursor: not-allowed;
+}
+
+.phone a.dj-done {
+  background: var(--card-2);
+  color: var(--on-dark);
+  border: 0;
+  text-decoration: none;
+}
+
+.phone .dj-dock--done {
+  animation: blurin .5s ease both;
+}
+
+/* confirmation, shown in the same grey card */
+.phone .dj-success {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+}
+
+.phone .dj-success__h {
+  margin: 0;
+  font: 400 36px/1.05 var(--serif);
+  color: var(--on-dark);
+}
+
+.phone .dj-success__h:focus {
+  outline: none;
+}
+
+.phone .dj-success p {
+  margin: 0;
+  font: 400 18px/1.5 var(--sans);
+  color: var(--on-dark);
+}
