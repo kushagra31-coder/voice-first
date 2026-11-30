@@ -20,7 +20,7 @@ import {
   errorMessage,
   hasNextFieldAfterTranscript,
   isClosingStatus,
-  isLowConfidenceTranscript,
+  isRejectedLowConfidence,
   isUnparseableTranscript,
   matchHospital,
   mergeFields,
@@ -91,6 +91,16 @@ export const attendantMachine = setup({
         hospitals: ({ event }) => event.hospitals,
       }),
     },
+    SET_LANGUAGE: {
+      // keep the current prompt but say it again in the new language (not on Idle: nothing is being asked there)
+      actions: assign(({ context, event, self }) => {
+        const inIdle = self.getSnapshot().matches("idle");
+        return {
+          language: event.language,
+          prompt: context.prompt && !inIdle ? nextPrompt(context.prompt, context.prompt.key, context.prompt.params) : context.prompt,
+        };
+      }),
+    },
     RESET: {
       target: ".idle",
       actions: assign(() => resetFieldsState()),
@@ -141,7 +151,7 @@ export const attendantMachine = setup({
       on: {
         TRANSCRIPT: [
           {
-            guard: ({ event }) => isLowConfidenceTranscript(event.confidence),
+            guard: ({ context, event }) => isRejectedLowConfidence(context, event.text, event.confidence),
             actions: assign(({ context, event }) => applyFailure(context, event.text, "noise")),
           },
           {
@@ -195,7 +205,7 @@ export const attendantMachine = setup({
       on: {
         TRANSCRIPT: [
           {
-            guard: ({ event }) => isLowConfidenceTranscript(event.confidence),
+            guard: ({ context, event }) => isRejectedLowConfidence(context, event.text, event.confidence),
             actions: assign(({ context, event }) => applyFailure(context, event.text, "noise")),
           },
           {
@@ -242,6 +252,19 @@ export const attendantMachine = setup({
     },
     confirming: {
       initial: "ask",
+      on: {
+        // a word of the confirm sentence was changed by hand: merge it and read the sentence back again
+        SET_FIELDS: {
+          target: ".ask",
+          actions: assign(({ context, event }) => {
+            const merged = mergeFields(context.fields, event.fields);
+            return {
+              fields: merged,
+              prompt: nextPrompt(context.prompt, "confirm", buildConfirmParams(merged, context.hospital)),
+            };
+          }),
+        },
+      },
       states: {
         ask: {
           on: {

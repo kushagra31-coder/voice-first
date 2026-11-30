@@ -177,6 +177,17 @@ export function isLowConfidenceTranscript(confidence?: number): boolean {
   return isLowConfidence(confidence);
 }
 
+/**
+ * Low recognition confidence (0 < c < 0.75) normally means "re-ask". But a sentence that already gives every
+ * field at c >= 0.5 is accepted: the Confirm screen reads it back and the attendant can fix a word.
+ */
+export function isRejectedLowConfidence(context: AttendantContext, text: string, confidence?: number): boolean {
+  if (!isLowConfidence(confidence)) return false;
+  if ((confidence ?? 0) < 0.5) return true;
+  const merged = mergeFields(context.fields, parseUtterance(context, text).fields);
+  return computeNextField(merged, []) !== null;
+}
+
 export function isUnparseableTranscript(context: AttendantContext, text: string): boolean {
   const parsed = parseUtterance(context, text);
   return Object.keys(parsed.fields).length === 0 && parsed.ambiguous.length === 0;

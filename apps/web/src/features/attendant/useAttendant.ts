@@ -9,7 +9,8 @@ import { env } from "@/lib/env";
 import type { AttendantEvent, CreateRequestInput, SavePhoneInput } from "../types";
 import { listenOnce, startMicLevel, speak, stopSpeaking, type MicLevelHandle, type SttSession } from "../voice";
 import { getCopy } from "./copy";
-import { pickBestAlternative } from "./helpers";
+import { computeNextField, mergeFields, parseUtterance, pickBestAlternative } from "./helpers";
+import { parsePhone, parseYesNo } from "../parser";
 import { attendantMachine } from "./machine";
 
 export type AttendantSnapshot = SnapshotFrom<typeof attendantMachine>;
@@ -22,6 +23,22 @@ export type UseAttendantOptions = {
   /** Speak prompts and auto-listen after them. Turn off for silent testing. */
   voice?: boolean;
 };
+
+/** Does this text already answer what the current state is waiting for? (Then a short pause ends the turn.) */
+function isAnswerComplete(s: AttendantSnapshot, text: string): boolean {
+  const c = s.context;
+  if (s.matches("listening")) {
+    return computeNextField(mergeFields(c.fields, parseUtterance(c, text).fields), []) === null;
+  }
+  if (s.matches("clarifying")) {
+    return c.askField !== null && parseUtterance(c, text).fields[c.askField] !== undefined;
+  }
+  if (s.matches("confirming")) {
+    return parseYesNo(text) !== null || Object.keys(parseUtterance(c, text).fields).length > 0;
+  }
+  if (s.matches({ dispatching: "live" })) return parseYesNo(text) !== null || parsePhone(text) !== null;
+  return text.trim().length > 0; // e.g. hospital name
+}
 
 function shouldAutoListen(s: AttendantSnapshot): boolean {
   const c = s.context;
@@ -39,6 +56,7 @@ export function useAttendant({ api, hospitalSlug = null, voice = true }: UseAtte
   const [lastSpoken, setLastSpoken] = useState("");
 
   const push = useCallback((kind: LogEntry["kind"], text: string) => {
+    if (process.env.NODE_ENV !== "production") console.debug(`[${kind}]`, text); // dev: see what the mic really heard
     setLog((l) => [{ at: Date.now(), kind, text }, ...l].slice(0, 200));
   }, []);
 
@@ -90,8 +108,11 @@ export function useAttendant({ api, hospitalSlug = null, voice = true }: UseAtte
   // ---- voice: listen once ----
   const sttRef = useRef<SttSession | null>(null);
   const micRef = useRef<MicLevelHandle | null>(null);
+  /** Bumped whenever a session ends or is replaced, so a late callback of an old session is ignored. */
+  const sessionRef = useRef(0);
 
   const stopListening = useCallback(() => {
+    sessionRef.current += 1;
     sttRef.current?.abort();
     sttRef.current = null;
     micRef.current?.stop();
@@ -106,11 +127,14 @@ export function useAttendant({ api, hospitalSlug = null, voice = true }: UseAtte
     const lang = actor.getSnapshot().context.language;
     setInterim("");
     setIsListening(true);
+    const session = sessionRef.current;
+    let handled = false; // a final transcript, an error or a noise event already moved the machine on
     try {
       micRef.current = await startMicLevel({
         onLevel: setLevel,
         onNoise: () => {
           push("stt", "noise without speech (3 s)");
+          handled = true;
           stopListening();
           send({ type: "NOISE" });
         },
@@ -122,27 +146,37 @@ export function useAttendant({ api, hospitalSlug = null, voice = true }: UseAtte
       return;
     }
     sttRef.current = listenOnce(lang, {
+      isComplete: (text) => isAnswerComplete(actor.getSnapshot(), text),
       onInterim: (t) => {
         setInterim(t);
         micRef.current?.markSpeech();
       },
       onFinal: (text, confidence, alternatives) => {
+        if (session !== sessionRef.current) return;
+        handled = true;
         const best = pickBestAlternative(actor.getSnapshot().context, alternatives);
         push("stt", `final (${confidence.toFixed(2)}): ${best}${alternatives.length > 1 ? `  [alts: ${alternatives.join(" | ")}]` : ""}`);
         setInterim(best);
         send({ type: "TRANSCRIPT", text: best, confidence });
       },
       onError: (err) => {
-        if (err === "aborted") return;
+        if (err === "aborted" || session !== sessionRef.current) return;
+        handled = true;
         push("stt", `error: ${err}`);
         send({ type: "STT_ERROR", error: err });
       },
       onEnd: () => {
+        if (session !== sessionRef.current) return; // aborted or replaced: the newer session owns the mic
         micRef.current?.stop();
         micRef.current = null;
         sttRef.current = null;
         setIsListening(false);
         setLevel(0);
+        if (!handled) {
+          // the browser ended the session without hearing anything: re-ask instead of sitting silent
+          push("stt", "ended without speech");
+          send({ type: "NOISE" });
+        }
       },
     });
   }, [actor, push, send, stopListening]);
@@ -217,8 +251,22 @@ export function useAttendant({ api, hospitalSlug = null, voice = true }: UseAtte
   const stop = useCallback(() => {
     stopListening();
     stopSpeaking();
+    setInterim("");
     send({ type: "STOP" });
   }, [send, stopListening]);
 
-  return { snapshot, send, log, interim, level, isListening, lastSpoken, tapMic, stop, startListening, stopListening };
+  /** Typed answer (keyboard button): same path as a perfectly heard transcript. */
+  const submitText = useCallback(
+    (text: string) => {
+      const t = text.trim();
+      if (!t) return;
+      stopListening();
+      stopSpeaking();
+      setInterim(t);
+      send({ type: "TRANSCRIPT", text: t, confidence: 1 });
+    },
+    [send, stopListening],
+  );
+
+  return { snapshot, send, log, interim, level, isListening, lastSpoken, tapMic, stop, submitText, startListening, stopListening };
 }

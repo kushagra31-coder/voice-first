@@ -1,55 +1,90 @@
-# Session handoff — Adarsh (frontend/lead)
+# Session handoff — Haan (Adarsh frontend/lead · Kushagra backend + voice engine)
 
-_Last updated: Sat 28 Nov 2026 · `main` @ `a68c915` · next session starts here._
+_Last updated: Mon 30 Nov 2026, afternoon · read this first, top to bottom._
+_Deadline: Mon 30 Nov 11:59 PM IST. Internal submit target: **20:00 Mon 30 Nov**._
+
+## 0. Who does what from now (changed today by Adarsh)
+
+| Person | Owns | Notes |
+|---|---|---|
+| **Kushagra** | `apps/api/**` (backend) **and the voice engine**: `apps/web/src/features/voice/**`, the parser `apps/web/src/features/parser/**`, and the voice parts of `apps/web/src/features/attendant/useAttendant.ts` | Adarsh explicitly widened the lane (AGENTS.md rule 1) for these folders only. Everything else in `apps/web` (components, CSS, machine, pages) stays Adarsh's. |
+| **Adarsh** (Claude Code) | all UI screens, state machine, PWA, perf, deploy | continues with Dispatching/Closed, donor + console pages |
+
+Rules that still apply to Kushagra inside the voice folders: do not edit existing tests to make them pass (add new tests; if an old test must change, say so in the PR description); contract is law; one task = one branch = one PR.
 
 ## 1. State in one look
 
 | Area | Status |
 |---|---|
-| S0 scaffold (monorepo, Docker, CI, shared contract) | ✅ merged (C0 passed) |
-| A01 voice engine · A02 parser (+A02b fuzzy) · A03 state machine · A04 copy · A05 API/socket + mock · A06 `/dev` | ✅ merged (PR #2, #3) |
-| Web tests / typecheck / build | 332/332 pass · clean · `next build` OK |
-| Backend (Kushagra, B00–B12) | ⏳ no backend PR on `main` yet — check `gh pr list` first |
-| UI (A07) | ⛔ waiting for design references (UI gate, AGENTS.md §4) |
-| Open PRs | none |
+| Voice engine, parser, state machine, copy, API/socket clients, mock | ✅ merged. **337 web tests** (`npm test -w apps/web`) |
+| Backend B01–B10 | ✅ merged (PR #5). 55 API tests |
+| Attendant UI: Boot → Home → Idle → **Listening** → **Confirming** | ✅ built (this PR) |
+| Attendant UI: Clarifying (own screen), **Dispatching, Closed** | ⏳ not built. After Yes the app shows a plain text placeholder (`TODO(A07a-2)` in `AttendantApp.tsx`) |
+| Donor alert page, donor join, blood-bank console | ⏳ not designed, not built |
+| PWA (A08), performance (A09), final deploy + video + deck (A10) | ⏳ not started |
+| Cloudflare Pages (frontend, mock API) | see section 6 |
 
-## 2. What exists (frontend, all headless)
+## 2. What was done in this session (so nobody redoes it)
 
-- `apps/web/src/features/parser/` — `parseRequest(text)` (blood group, units, component, slip, language), `parseForField(text, field)` lenient re-ask, `phoneticKey` sound matching across Devanagari/Gujarati/Latin, yes/no, field choice, phone.
-- `apps/web/src/features/attendant/machine.ts` — XState v5, states `idle → listening → clarifying → confirming → dispatching → closed`. Prompts stored as `{key, params, id}`. Prompt `noise` = low confidence; `notUnderstood` = heard but unparseable (re-asks the same field).
-- `apps/web/src/features/attendant/copy.ts` — `getCopy(key, lang, params)` in hi/mr/gu/en.
-- `apps/web/src/features/attendant/useAttendant.ts` — **the hook the real UI will use**: state, `tapMic`, `stop`, `send`, `interim`, `level`, `isListening`, `lastSpoken`, `log`. Speaks each prompt, auto-listens, GPS → nearest hospital, live socket updates.
-- `apps/web/src/features/voice/` — `listenOnce` (5 alternatives), `speak`, `startMicLevel` (3 s noise detector).
-- `apps/web/src/lib/` — `getApi()` (mock with `?mock=1` or `NEXT_PUBLIC_MOCK=true`), `api.ts`, `socket.ts`, `mock-api.ts`.
-- `/dev` — unstyled harness. **Not product.**
+**Screens (apps/web/src/components/attendant/)**
+- Home → Idle: one persistent red pill whose label blur-changes ("Find blood" → "Tap to speak"). Everything that comes in uses a blur-in (filter+opacity, not slides).
+- Idle → Listening: the black static mark turns into the red live orb (same pose, 120° spin, colour change). Orb follows mic level. Bottom red pill shows a **live waveform** (`Waveform.tsx`), no "Stop" text. Back arrow = stop and go to Idle. Keyboard icon = type the request instead (pauses the mic).
+- **Language picker**: only the bottom "HI/MR/GU/EN" button. It swaps the grey card (`CardSwap.tsx`, blur crossfade, one card two layers) to a centred React Bits OptionWheel (`ui/OptionWheel.tsx`, adapted: `side="center"`). The centre pill turns into **Done**; language applies on Done (`SET_LANGUAGE` event; re-asks the current question in the new language). Not persisted across reloads.
+- **Confirming** (`ConfirmCard.tsx`): small white hospital card on top, grey card with the sentence "Alert donors for [2] units of [O negative] [platelets], slip [4821]". Every highlighted word is editable (`SET_FIELDS` event → merged → read back again). Bottom: Yes / No.
+- Listening and the not-yet-built screens share one React tree so the orb/top bar/dock never remount.
 
-## 3. How to resume
+**Voice engine fixes (this is what Kushagra picks up next)**
+- Root cause of "it keeps asking things I already said": Chrome ended the recording at the first pause. `listenOnce` is now `continuous = true` with our own end-of-turn timer: 700 ms after the last word if the answer is already complete (`isComplete` callback from `useAttendant`), 1900 ms if something is still missing, 12 s hard cap. Text is rebuilt from all results each time; segments are joined with a space (Chrome sometimes drops it for hi/gu).
+- Confidence gate: a sentence that gives all four fields at confidence ≥ 0.5 is accepted (Confirm screen catches mistakes); below 0.5 or incomplete is still re-asked (`isRejectedLowConfidence` in `helpers.ts`).
+- Parser: a bare "blood / khoon / खून / bottle / बोतल" with a clear blood group and no platelets/plasma word means whole blood (`inferWholeBlood`). "blood group" does not count.
+- `useAttendant`: session token so a late callback of an old mic session can no longer kill the new session's mic; silence/`no-speech` now re-asks instead of going dead; `submitText` for typed answers; in dev every `push()` is also `console.debug`.
 
-```bash
-cd "E:/Projects/College  Hackathons/voice first"
-git checkout main && git pull
-npm install                      # if package-lock changed (Kushagra's PRs)
-npm run dev:web                  # → http://localhost:3000/dev?mock=1&h=my-hospital  (Chrome, allow mic + location)
-docker compose up --build        # whole stack, needed for C3 (real API)
-gh pr list -R kushagra31-coder/voice-first   # review Kushagra's PRs first
-```
+## 3. Do this first next session
 
-## 4. Next steps (in order)
+1. `git checkout main && git pull && npm install`
+2. `npm run build -w apps/web` (regenerates `.next/types`; without it `tsc` says `LayoutProps` not found).
+3. `gh pr list -R kushagra31-coder/voice-first`
+4. `npm run dev:web` → http://localhost:3000/?mock=1&h=my-hospital (Chrome, mic allowed).
+   - **Gotcha:** Next dev (Turbopack on Windows) sometimes serves a stale `globals.css` after edits (new rules missing, e.g. a component collapses to 0 height). Kill the server (port 3000), restart, hard-reload.
 
-1. **Re-test "platelets" in `/dev` (Chrome).** If a word still fails, copy the `[stt] final … [alts: …]` log line and add that spelling to `parser/fuzzy.test.ts`, then fix.
-2. **Review + merge Kushagra's PRs** (B01–B07). Checks: CI green, matches `docs/CONTRACT.md`, real curl output in the PR body.
-3. **Checkpoint C3**: open `/dev` (no `?mock=1`) against the real API → create request → 3 alerts → Accept ×2 → request `fulfilled`. Fix any contract mismatch on whichever side is wrong.
-4. **UI references** → `docs/design/` (deadline was Sun 29 Nov 10:00, see `docs/design/README.md`). Then HTML mockups with Opus → A07a attendant `/`, A07b donor pages, A07c console.
-5. A08 PWA (Serwist, manifest, icons, QR) → A09 performance budget (AGENTS.md §5) → A10 deploy (Vercel + Render + Atlas, HTTPS for mic/GPS on phones), video, deck, submit by **20:00 Mon 30 Nov**.
+## 4. Kushagra: voice engine tasks (suggested order)
 
-## 5. Open decisions
+1. **Test on a real Android phone over HTTPS** (Chrome). Continuous mode behaves differently from desktop. Check: sentence with pauses is captured whole; "O negative 2 unit platelets slip 4821" in one go goes straight to Confirm; silence re-asks once, not forever. If continuous mode misbehaves on Android, fallback: keep `continuous = false` and, when the text is incomplete, restart listening silently for a short grace window and append before sending `TRANSCRIPT`.
+2. Collect the `[stt] final … [alts: …]` console lines from real tests, add the failing spellings to `parser/fuzzy.test.ts`/`parser.test.ts` (append, do not rewrite), fix the parser.
+3. Marathi/Gujarati/Hindi number words and units ("दो", "तीन", "चार"), slip number said digit by digit, "bottle/बोतल", Hinglish mixes.
+4. Don't re-speak the whole confirm sentence on every small edit if it feels annoying (that is in `useAttendant`'s prompt effect; `SET_FIELDS` creates a new `confirm` prompt on purpose).
+5. Backend leftovers: two simultaneous verify calls could double-dispatch; `/api/demo/reset` is unguarded; `/api/config` hardcodes demoMode. B11 (live deploy of API: Render + Atlas) and B12 (deck draft text, due 12:00 Mon 30 Nov).
 
-- Product name (placeholder "Blood Dispatch").
-- Live link host: Vercel + Render + Atlas vs. cloudflared tunnel.
+## 5. Adarsh: next UI steps (in order)
 
-## 6. Working agreements (keep doing)
+1. Dispatching + Closed screens (live donors list, "1 of 2 confirmed", close) — designs in `docs/design/attendant.html`.
+2. C3 live test: `/` against the real API without `?mock=1` (`docker compose up --build`): create request → 3 alerts → accept ×2 → `fulfilled`.
+3. Donor alert page `/donor/[alertId]`, `/donor/join`, `/console`: mockups first (UI gate, AGENTS.md §4).
+4. A08 PWA, A09 performance (first-load JS ~236 KB gz vs 130 KB budget; the filter-blur transitions are a known deviation from "transform/opacity only"), A10 ship: demo video ≤3 min, text-only deck PDF, submit.
 
-- **Neon tasks** (cheap Antigravity agent): owner writes tests + spec in `docs/tasks/frontend/NEON_TASKS.md` first; run `agy -p "…" --model gemini-pro-orchestrator-neon --mode accept-edits --settings '{"permissions":{"allow":["command(cd apps/web && npx vitest run <folder>)"]}}'`. Agent: no git, no npm install, no test edits, own folder only.
-- **Verify Neon output**: `git diff --stat HEAD -- '*.test.ts'` (tests untouched) → run tests → `tsc` → grep for hard-coded test strings → try unseen sentences (holdout). Two false matches were caught this way in A02b.
-- One task = one branch = one PR, **squash-merge**. Commit with a blank line before the trailers (`-m subject -m trailers` or heredoc).
-- Merge at every checkpoint (ROADMAP §3a); never batch to the end.
+## 6. Cloudflare Pages (frontend only, mock API)
+
+- Static export: `NEXT_EXPORT=1 NEXT_PUBLIC_MOCK=true npm run build -w apps/web` → `apps/web/out`. (`next.config.ts` switches `output` to `"export"` and drops `cacheComponents`/`partialPrefetching`, which cannot run in export mode. The Docker/standalone build is unchanged.)
+- Deploy: `npx wrangler pages deploy apps/web/out --project-name haan`. Needs `npx wrangler login` once.
+- With `NEXT_PUBLIC_MOCK=true` the site works with no backend (simulated donors). When the real API is live (B11), rebuild with `NEXT_PUBLIC_API_URL=https://<api-host>` and without `NEXT_PUBLIC_MOCK`.
+
+## 7. Not verified (be honest in the demo)
+
+- No real-mic test of the new continuous listening, the typed input, or the language switch affecting the mic language.
+- Nobody has run `docker compose up` from a clean clone with no `.env` (hard submission rule).
+- Backend never run against a real MongoDB outside CI's test DB. API tests need a ~500 MB Mongo binary on first local run; prefer CI.
+- Repo description + topics still need admin (Kushagra): `Haan: voice-first emergency blood dispatch for India. Speak a request in Hindi, Hinglish, Marathi, Gujarati or English; matching donors within 5 km are alerted and the request closes itself.` Topics: voice-first, healthcare, blood-donation, emergency-response, hackathon, india, hindi, multilingual, speech-recognition, web-speech-api, nextjs, typescript, socket-io, mongodb, docker, pwa
+
+## 8. Design decisions (do not re-litigate)
+
+- Palette: `--paper #F2F1EF`, `--ink #141414`, `--charcoal #232323`, `--card #2E2E2E`, `--red #E5402B`. Flat surfaces.
+- Everything that appears blurs in; text changes in place with BlurText/Reveal. The grey card never disappears; its content crossfades (`CardSwap`).
+- Language picker lives only at the bottom, as a wheel in the grey card, with Done as the centre pill.
+- Logic in `features/`/`lib/`, visuals in `components/`. Use `:where()` for resets (`.phone button` once overrode component classes; `.phone button.pill--dark` exists for the same reason).
+
+## 9. Working agreements
+
+- AGENTS.md rules apply. One task = one branch = one PR; squash-merge; commit trailers after a blank line.
+- **Never symlink node_modules into a git worktree** (it once deleted 87 repo files). Use CI for API tests.
+- Cheap-agent policy (Adarsh, 30 Nov): well-specified low-risk work goes to a cheap agent and is verified (tests untouched, `tsc`, vitest, screenshots); anything critical is done by the lead.
+- Merge at every checkpoint; never batch to the end.

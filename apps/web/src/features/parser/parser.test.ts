@@ -155,3 +155,19 @@ describe("detectLanguage", () => {
     ["લોહી જોઈએ", "gu"],
   ] as const)("%s → %s", (t, l) => expect(detectLanguage(t)).toBe(l));
 });
+
+describe("whole blood is implied by a bare blood / bottle word", () => {
+  it("O negative blood 2 bottle chahiye slip 4821", () => {
+    expect(parseRequest("O negative blood 2 bottle chahiye slip 4821").fields).toEqual({
+      bloodGroup: "O-", units: 2, component: "whole_blood", slipId: "4821",
+    });
+  });
+  it("ओ पॉजिटिव खून दो बोतल 4821", () => {
+    expect(parseRequest("ओ पॉजिटिव खून दो बोतल 4821").fields).toEqual({
+      bloodGroup: "O+", units: 2, component: "whole_blood", slipId: "4821",
+    });
+  });
+  it("platelets still win over the word blood", () => {
+    expect(parseRequest("O negative blood platelets 2 unit 4821").fields.component).toBe("platelets");
+  });
+});

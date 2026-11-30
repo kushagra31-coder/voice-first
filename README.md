@@ -57,14 +57,14 @@ Open the app in **Chrome or Edge** (the browser speech APIs are used). The micro
 
 **Try it without a backend:** `http://localhost:3000/?mock=1&h=my-hospital` runs the attendant screens against an in-memory mock API.
 
-## Status (29 Nov)
+## Status (30 Nov)
 
 | Area | State |
 |---|---|
 | Voice engine: speech in/out, multilingual parser, 6-state conversation machine | Done, 332 unit tests |
 | Backend: 21 endpoints, donor matching, simulated WhatsApp + call fallback, Socket.io live updates, blood bank endpoints, seed data | Done, 55 tests, CI green |
-| Attendant screens: Home, Ready, Listening | Done |
-| Attendant screens: Clarifying, Confirming, Dispatching, Closed | In progress |
+| Attendant screens: Home, Ready, Listening, Confirming | Done |
+| Attendant screens: Dispatching, Closed | In progress |
 | Donor alert page, donor sign-up, blood bank console UI | In progress |
 | Installable PWA, performance pass, public live link | Planned |
 

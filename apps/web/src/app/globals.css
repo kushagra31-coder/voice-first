@@ -461,6 +461,13 @@
   border: 1px solid rgba(255, 255, 255, .25);
 }
 
+/* beats ".phone button.pill" (red) */
+.phone button.pill--dark {
+  background: var(--card-2);
+  color: var(--on-dark);
+  border: 0;
+}
+
 .pill--listen::before {
   content: "";
   position: absolute;
@@ -591,11 +598,9 @@
   transition: opacity .2s ease 0s, transform .25s ease 0s;
 }
 
-.is-idle .hcta {
-  opacity: 0;
-  transform: none;
-  pointer-events: none;
-  transition: opacity .45s ease .5s;
+/* in idle the home pill stays put (it becomes "Tap to speak"); the dock's own pill is only a layout placeholder */
+.phone--home-idle .dock .pill {
+  visibility: hidden;
 }
 
 .phone .mid,
@@ -609,9 +614,9 @@
 .phone--home-idle .mid,
 .phone--home-idle .dock {
   opacity: 0;
-  transform: translateY(10px);
+  filter: blur(10px);
   pointer-events: none;
-  transition: opacity .18s ease 0s, transform .18s ease 0s;
+  transition: opacity .18s ease 0s, filter .18s ease 0s;
 }
 
 .phone--home-idle.is-idle .bar > *,
@@ -619,9 +624,9 @@
 .phone--home-idle.is-idle .mid,
 .phone--home-idle.is-idle .dock {
   opacity: 1;
-  transform: none;
+  filter: none;
   pointer-events: auto;
-  transition: opacity .5s ease var(--d, .4s), transform .55s var(--ease-out) var(--d, .4s);
+  transition: opacity .5s ease var(--d, .4s), filter .55s ease var(--d, .4s);
 }
 
 .phone--home-idle.is-idle .bar > * {
@@ -639,6 +644,239 @@
 .phone--home-idle.is-idle .dock {
   --d: .5s;
 }
+
+/* ============ BLUR-IN (every screen change: elements come in out of a blur) ============ */
+@keyframes blurin {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+.phone--enter .bar > *,
+.phone--enter .mid,
+.phone--enter .dock {
+  animation: blurin .5s ease both;
+}
+
+.phone--enter .mid {
+  animation-delay: .1s;
+}
+
+.phone--enter .dock {
+  animation-delay: .18s;
+}
+
+/* Idle -> Listening: the static mark keeps its pose (turned 120deg, 79%) and turns into the red live orb */
+@keyframes orbin {
+  from {
+    color: var(--ink);
+    transform: scale(.79) rotate(120deg);
+  }
+  to {
+    color: var(--red);
+    transform: none;
+  }
+}
+
+.phone--enter .top--orb .orb {
+  animation: orbin .8s var(--ease) both;
+}
+
+/* waveform in the Stop pill */
+.wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+}
+
+.wave span {
+  --h: .2;
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleY(var(--h));
+  transition: transform .09s linear;
+}
+
+/* back to Idle from another screen */
+.phone--blur-in .bar,
+.phone--blur-in .top__body,
+.phone--blur-in .mid,
+.phone--blur-in .dock,
+.phone--blur-in .hcta,
+.phone--blur-in .hmark {
+  animation: blurin .5s ease both;
+}
+
+.phone--blur-in .mid {
+  animation-delay: .1s;
+}
+
+.tx-form {
+  flex: 1;
+}
+
+.tx-input {
+  width: 100%;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid var(--muted-on-dark);
+  background: transparent;
+  color: var(--on-dark);
+  font: 400 20px/1.4 var(--sans);
+  outline: none;
+}
+
+.tx-input:focus-visible {
+  border-bottom-color: var(--red-2);
+}
+
+/* ============ CONFIRMING ============ */
+.top {
+  transition: flex-basis .5s var(--ease);
+}
+
+.top--confirm {
+  flex-basis: 290px;
+}
+
+.top--confirm .top__body {
+  animation: blurin .5s ease .1s both;
+}
+
+.t-kick {
+  font: 600 12px/1 var(--sans);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted-on-light);
+}
+
+.t-title {
+  font: 400 52px/.95 var(--serif);
+  letter-spacing: -.01em;
+  text-wrap: balance;
+}
+
+.mid .sent {
+  max-width: 310px;
+  font: 400 21px/2.05 var(--serif);
+  color: var(--on-dark);
+}
+
+.sent select,
+.sent input {
+  appearance: none;
+  -webkit-appearance: none;
+  field-sizing: content;
+  min-width: 1ch;
+  height: 34px;
+  margin: 0 2px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background-color: var(--paper);
+  color: var(--ink);
+  font: 500 19px/1 var(--sans);
+  text-align: center;
+  text-align-last: center;
+  vertical-align: middle;
+  cursor: pointer;
+}
+
+.sent select {
+  padding-right: 28px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23E5402B' stroke-width='3'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 8px center;
+  background-size: 14px;
+}
+
+.sent select:focus-visible,
+.sent input:focus-visible {
+  outline: 2px solid var(--red-2);
+  outline-offset: 2px;
+}
+
+.sent option {
+  font: 16px var(--sans);
+  color: #141414;
+}
+
+.mid .kick {
+  font: 600 11px/1 var(--sans);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--muted-on-dark);
+}
+
+.mid .hint {
+  font: 400 12px/1 var(--sans);
+  color: var(--muted-on-dark);
+}
+
+.split {
+  flex: 1;
+  display: flex;
+  gap: 10px;
+}
+
+.split .pill:first-child {
+  flex: 1.35;
+}
+
+.split .pill:last-child {
+  flex: 1;
+}
+
+/* ============ LANGUAGE PICKER (wheel inside the grey card) ============ */
+/* one grey card, content layers crossfade with a blur */
+.mid.swap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+.swap__layer {
+  grid-area: 1 / 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  transition: opacity .35s ease, filter .35s ease;
+}
+
+.swap__layer.is-off {
+  opacity: 0;
+  filter: blur(12px);
+  pointer-events: none;
+}
+
+.mid-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.langcard__wheel {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  /* soft top and bottom edges so options dissolve instead of being cut */
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
+}
+
+.langcard .mid__h {
+  justify-content: center;
+}
+
 
 /* ============ REDUCED MOTION ============ */
 @media (prefers-reduced-motion: reduce) {
