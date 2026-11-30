@@ -9,6 +9,7 @@ type PillProps = {
   type?: "button" | "submit";
   className?: string;
   ariaLabel?: string;
+  disabled?: boolean;
 };
 
 export function Pill({
@@ -18,6 +19,7 @@ export function Pill({
   type = "button",
   className,
   ariaLabel,
+  disabled = false,
 }: PillProps) {
   const variantClass =
     variant === "listen"
@@ -33,6 +35,7 @@ export function Pill({
       className={merged}
       onClick={onClick}
       aria-label={ariaLabel}
+      disabled={disabled}
     >
       {children}
     </button>

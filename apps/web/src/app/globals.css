@@ -1810,3 +1810,236 @@
     display: none;
   }
 }
+
+/* ============ DONOR DETAILS LOCKED (OTP unlock) ============ */
+/* top card grows ~9% while details are locked; the grey card shrinks to match (flex-basis transition on .top) */
+.dp-top--locked {
+  flex-basis: min(446px, 58vh);
+  flex-basis: min(446px, 58dvh);
+}
+
+.dp-lock__head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-bottom: 10px;
+}
+
+.dp-lock__count {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.dp-lock__n {
+  font: 400 56px/.9 var(--serif);
+  color: var(--on-dark);
+}
+
+.dp-lock__label {
+  font: 600 15px/1.2 var(--sans);
+  color: var(--on-dark);
+}
+
+.mid .dp-lock__alt {
+  margin: 0;
+  font: 400 14px/1.35 var(--sans);
+  color: var(--muted-on-dark);
+}
+
+/* redacted placeholders: pale bars where a name or a number would be; status chips stay live */
+.dp-redact {
+  display: block;
+  height: 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, .12);
+}
+
+.dp-redact--name {
+  width: 120px;
+  height: 12px;
+}
+
+.dp-redact--meta {
+  width: 88px;
+  height: 8px;
+}
+
+/* verify card (phone, then OTP) */
+.dp-verify {
+  gap: 10px;
+}
+
+.phone button.dp-close {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 6px;
+}
+
+.dp-verify__label {
+  font: 600 13px/1.2 var(--sans);
+  color: var(--muted-on-dark);
+}
+
+.mid .dp-verify__sent {
+  margin: 0;
+  font: 400 15px/1.4 var(--sans);
+  color: var(--on-dark);
+}
+
+.mid .dp-verify__demo {
+  margin: auto 0 0;
+  font: 400 12px/1.3 var(--sans);
+  color: var(--muted-on-dark);
+}
+
+/* OTP: one real input (SMS auto-read, paste, keyboard) drawn as four cells */
+.dp-otp {
+  position: relative;
+  display: grid;
+  margin-top: 4px;
+}
+
+.dp-otp__cells {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.dp-otp__cell {
+  height: 60px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: var(--card-2);
+  color: var(--on-dark);
+  font: 400 40px/1 var(--serif);
+  border: 1.5px solid transparent;
+  transition: border-color .3s ease, background-color .3s ease, color .3s ease;
+}
+
+.dp-otp__cell.is-filled {
+  animation: blurin .35s ease both;
+}
+
+.dp-otp__cell.is-next {
+  border-color: rgba(255, 255, 255, .35);
+}
+
+.dp-otp:focus-within .dp-otp__cell.is-next {
+  border-color: var(--red-2);
+}
+
+.dp-otp__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font-size: 16px;
+  cursor: text;
+}
+
+.dp-otp--ok .dp-otp__cell {
+  border-color: var(--green-text);
+  background: rgba(79, 203, 142, .14);
+  color: var(--green-text);
+}
+
+.dp-otp--error .dp-otp__cell {
+  border-color: var(--red-text);
+}
+
+.mid .dp-otp__status {
+  margin: 4px 0 0;
+  min-height: 22px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 600 15px/1.2 var(--sans);
+  color: var(--muted-on-dark);
+}
+
+.dp-otp__status .ic {
+  width: 18px;
+  height: 18px;
+}
+
+.mid .dp-otp__status--manual {
+  color: var(--on-dark);
+}
+
+.mid .dp-otp__status--ok {
+  color: var(--green-text);
+}
+
+.mid .dp-otp__status--error {
+  color: var(--red-text);
+}
+
+.dp-otp__status .blur-text {
+  font: inherit;
+  line-height: inherit;
+  color: inherit;
+  margin: 0;
+}
+
+.dp-otp__dots {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.dp-otp__dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: dp-dot 1.2s ease-in-out infinite;
+}
+
+.dp-otp__dots i:nth-child(2) {
+  animation-delay: .15s;
+}
+
+.dp-otp__dots i:nth-child(3) {
+  animation-delay: .3s;
+}
+
+@keyframes dp-dot {
+  0%, 100% {
+    opacity: .3;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+/* dock: round call button while locked; disabled pill look beats `.phone button.pill` */
+.phone a.dp-callbb,
+.phone button.dp-callbb {
+  text-decoration: none;
+}
+
+.phone button.dp-callbb:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+.phone button.pill:disabled {
+  background: var(--card-2);
+  color: var(--muted-on-dark);
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dp-otp__cell.is-filled {
+    animation: none;
+  }
+}

@@ -2,8 +2,9 @@
 
 import { KeyboardIcon, PhoneIcon, PlusIcon, ShareIcon, StopIcon } from "@/components/ui/icons";
 import { Reveal } from "@/components/ui/Reveal";
-import { Waveform } from "./Waveform";
+import { unlockPillLabel, type UnlockStep } from "@/features/attendant/detailsUnlock";
 import type { Language } from "@app/shared";
+import { Waveform } from "./Waveform";
 import { Pill } from "./Pill";
 
 type DockProps = {
@@ -25,6 +26,11 @@ type DockProps = {
   onSharePhoneClick?: () => void;
   onCancelRequest?: () => void;
   onNewRequest?: () => void;
+  /** donor details unlock; "verified" (the default) shows the normal dispatching/closed dock */
+  detailsStep?: UnlockStep;
+  canSubmitPhone?: boolean;
+  onGetDetails?: () => void;
+  onSubmitPhone?: () => void;
 };
 
 export function Dock({
@@ -45,6 +51,10 @@ export function Dock({
   onSharePhoneClick,
   onCancelRequest,
   onNewRequest,
+  detailsStep = "verified",
+  canSubmitPhone = false,
+  onGetDetails,
+  onSubmitPhone,
 }: DockProps) {
   if (mode === "confirming") {
     return (
@@ -55,6 +65,45 @@ export function Dock({
             No
           </Pill>
         </div>
+      </div>
+    );
+  }
+
+  if (mode === "dispatching" && detailsStep !== "verified") {
+    return (
+      <div className="dock" inert={inert} aria-hidden={inert || undefined}>
+        {bloodBankPhone ? (
+          <a
+            className="round t-dark dp-callbb"
+            href={`tel:${bloodBankPhone}`}
+            aria-label="Call blood bank"
+          >
+            <PhoneIcon />
+          </a>
+        ) : (
+          <button
+            type="button"
+            className="round t-dark dp-callbb"
+            aria-label="Blood bank number not set"
+            disabled
+          >
+            <PhoneIcon />
+          </button>
+        )}
+        <LockedPill
+          step={detailsStep}
+          canSubmitPhone={canSubmitPhone}
+          onGetDetails={onGetDetails}
+          onSubmitPhone={onSubmitPhone}
+        />
+        <button
+          type="button"
+          className="round t-dark"
+          aria-label="Stop request"
+          onClick={onCancelRequest}
+        >
+          <StopIcon />
+        </button>
       </div>
     );
   }
@@ -90,6 +139,19 @@ export function Dock({
         >
           <StopIcon />
         </button>
+      </div>
+    );
+  }
+
+  if (mode === "closed" && detailsStep !== "verified") {
+    return (
+      <div className="dock" inert={inert} aria-hidden={inert || undefined}>
+        <LockedPill
+          step={detailsStep}
+          canSubmitPhone={canSubmitPhone}
+          onGetDetails={onGetDetails}
+          onSubmitPhone={onSubmitPhone}
+        />
       </div>
     );
   }
@@ -150,5 +212,39 @@ export function Dock({
         {language.toUpperCase()}
       </button>
     </div>
+  );
+}
+
+/** Centre red pill while donor details are locked: Get details, Send OTP, Verifying. */
+function LockedPill({
+  step,
+  canSubmitPhone,
+  onGetDetails,
+  onSubmitPhone,
+}: {
+  step: UnlockStep;
+  canSubmitPhone: boolean;
+  onGetDetails?: () => void;
+  onSubmitPhone?: () => void;
+}) {
+  const label = unlockPillLabel(step);
+  if (step === "locked") {
+    return (
+      <Pill onClick={onGetDetails} ariaLabel={label}>
+        <Reveal text={label} delay={60} />
+      </Pill>
+    );
+  }
+  if (step === "phone") {
+    return (
+      <Pill onClick={onSubmitPhone} ariaLabel={label} disabled={!canSubmitPhone}>
+        <Reveal text={label} delay={60} />
+      </Pill>
+    );
+  }
+  return (
+    <Pill ariaLabel={label} disabled>
+      <Reveal text={label} delay={60} />
+    </Pill>
   );
 }

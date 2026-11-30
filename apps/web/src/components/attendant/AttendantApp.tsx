@@ -1,9 +1,18 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from "react";
 import type { BloodGroup, HospitalDTO, Language, RequestDTO } from "@app/shared";
 import type { PhoneStep, PromptKey, RequestFields, RequiredField } from "@/features/types";
 import { useAttendant } from "@/features/attendant/useAttendant";
+import {
+  DEMO_OTP,
+  INITIAL_UNLOCK_STATE,
+  canSubmitPhone as canSubmitPhoneDigits,
+  detailsUnlockReducer,
+  isUnlocked,
+  isValidOtp,
+} from "@/features/attendant/detailsUnlock";
+import { useOtpAutofill } from "@/features/attendant/useOtpAutofill";
 import { getApi } from "@/lib/get-api";
 import { CardSwap } from "./CardSwap";
 import { ClarifyingCard } from "./ClarifyingCard";
@@ -15,7 +24,9 @@ import { DispatchTop } from "./DispatchTop";
 import { Dock } from "./Dock";
 import { LangCard } from "./LangCard";
 import { IdleCard } from "./IdleCard";
+import { LockedDonorsCard } from "./LockedDonorsCard";
 import { PhoneShareCard } from "./PhoneShareCard";
+import { VerifyCard } from "./VerifyCard";
 import { Reveal } from "@/components/ui/Reveal";
 import { Mark } from "./Mark";
 import { Pill } from "./Pill";
@@ -118,6 +129,10 @@ function AttendantShell({
   const [langOpen, setLangOpen] = useState(false);
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [pendingLang, setPendingLang] = useState<Language>(language);
+  // donor details unlock (UI state; the attendant machine is unchanged)
+  const [unlock, dispatchUnlock] = useReducer(detailsUnlockReducer, INITIAL_UNLOCK_STATE);
+  // which layer the Dispatching back card shows: the verify card while locked, the share-phone card once unlocked
+  const [backMode, setBackMode] = useState<"verify" | "phone">("verify");
   // the screen we came from, so Idle can blur back in after another screen (not on first load or Home -> Idle)
   const [prevMode, setPrevMode] = useState(mode);
   const [cameFromOther, setCameFromOther] = useState(false);
@@ -127,7 +142,48 @@ function AttendantShell({
     if (mode !== "listening" && mode !== "clarifying") setTyping(false);
     if (langOpen) setLangOpen(false);
     if (phoneOpen) setPhoneOpen(false);
+    // every route out of a request (New request, Stop, Back) passes through idle; a new one starts at listening
+    if (mode === "home" || mode === "idle" || mode === "listening") {
+      dispatchUnlock({ type: "RESET" });
+      setBackMode("verify");
+    }
   }
+
+  const detailsUnlocked = isUnlocked(unlock);
+  const verifyOpen = unlock.step === "phone" || unlock.step === "otp";
+  const phoneCanSubmit = canSubmitPhoneDigits(unlock.digits);
+  // RequestDTO only exposes the masked attendant phone, so the prefill comes from the machine's pendingPhone
+  const prefillPhone = pendingPhone ?? null;
+
+  // the simulated SMS auto-read: fills the code digit by digit after ~1.2 s, unless the attendant types
+  useOtpAutofill({
+    active: unlock.step === "otp" && !unlock.manualOtp,
+    code: DEMO_OTP,
+    onFill: (value) => dispatchUnlock({ type: "SET_OTP", value, by: "auto" }),
+  });
+
+  // latest "share the number" rule, read by the verified effect below
+  const shareOnVerifyRef = useRef<(phone: string) => void>(() => {});
+  useEffect(() => {
+    shareOnVerifyRef.current = (phone: string) => {
+      // TAP_PHONE is only handled while dispatching (and not once the number is saved or being saved)
+      if (mode !== "dispatching") return;
+      if (phoneStep === "done" || phoneStep === "saving") return;
+      if (request?.attendantPhoneMasked) return;
+      onSavePhone?.(phone);
+    };
+  });
+
+  // OTP verified: hold the matched code for a beat so the check reads, then unlock
+  useEffect(() => {
+    if (unlock.step !== "otp" || !isValidOtp(unlock.otp)) return;
+    const id = window.setTimeout(() => dispatchUnlock({ type: "VERIFY" }), 700);
+    return () => window.clearTimeout(id);
+  }, [unlock.step, unlock.otp]);
+
+  useEffect(() => {
+    if (unlock.step === "verified" && unlock.phone) shareOnVerifyRef.current(unlock.phone);
+  }, [unlock.step, unlock.phone]);
 
   const isHomeOrIdle = mode === "home" || mode === "idle";
   const isHome = mode === "home";
@@ -171,10 +227,14 @@ function AttendantShell({
   const isDispatching = mode === "dispatching";
   const isClosed = mode === "closed";
 
+  const backIsPhone = backMode === "phone" && (isDispatching || isClosed);
+
   const topClassName = isConfirming
     ? "top top--confirm"
     : isDispatching
-      ? "top dp-top"
+      ? detailsUnlocked
+        ? "top dp-top"
+        : "top dp-top dp-top--locked"
       : isClosed
         ? "top cls-top"
         : "top top--orb";
@@ -300,7 +360,13 @@ function AttendantShell({
               )}
             </div>
             <CardSwap
-              showBack={isDispatching ? phoneOpen : langOpen}
+              showBack={
+                isDispatching || isClosed
+                  ? backIsPhone
+                    ? phoneOpen
+                    : verifyOpen
+                  : langOpen
+              }
               front={
                 isConfirming ? (
                   <ConfirmCard fields={fields} onSet={(f) => onSetFields?.(f)} />
@@ -317,13 +383,17 @@ function AttendantShell({
                     }}
                   />
                 ) : isDispatching ? (
-                  <DispatchCard
-                    request={request}
-                    phoneStep={phoneStep}
-                    attendantPhoneMasked={request?.attendantPhoneMasked ?? null}
-                  />
+                  detailsUnlocked ? (
+                    <DispatchCard
+                      request={request}
+                      phoneStep={phoneStep}
+                      attendantPhoneMasked={request?.attendantPhoneMasked ?? null}
+                    />
+                  ) : (
+                    <LockedDonorsCard request={request} />
+                  )
                 ) : isClosed ? (
-                  <ClosedCard request={request} />
+                  <ClosedCard request={request} locked={!detailsUnlocked} />
                 ) : (
                   <ClarifyingCard
                     askField={null}
@@ -339,7 +409,7 @@ function AttendantShell({
                 )
               }
               back={
-                isDispatching ? (
+                backIsPhone ? (
                   <PhoneShareCard
                     phoneStep={phoneStep}
                     pendingPhone={pendingPhone}
@@ -347,6 +417,19 @@ function AttendantShell({
                     onSavePhone={(p) => onSavePhone?.(p)}
                     onSkipPhone={() => onSkipPhone?.()}
                     onClose={() => setPhoneOpen(false)}
+                  />
+                ) : isDispatching || isClosed ? (
+                  <VerifyCard
+                    step={unlock.step}
+                    digits={unlock.digits}
+                    phone={unlock.phone}
+                    otp={unlock.otp}
+                    otpError={unlock.otpError}
+                    manualOtp={unlock.manualOtp}
+                    onDigitsChange={(value) => dispatchUnlock({ type: "SET_DIGITS", value })}
+                    onSubmitPhone={() => dispatchUnlock({ type: "SUBMIT_PHONE" })}
+                    onOtpChange={(value) => dispatchUnlock({ type: "SET_OTP", value, by: "user" })}
+                    onCancel={() => dispatchUnlock({ type: "CANCEL" })}
                   />
                 ) : (
                   <LangCard language={language} onPick={setPendingLang} />
@@ -370,9 +453,16 @@ function AttendantShell({
               bloodBankPhone={hospital?.bloodBankPhone ?? null}
               phoneOpen={phoneOpen}
               phoneShared={phoneStep === "done" || Boolean(request?.attendantPhoneMasked)}
-              onSharePhoneClick={() => setPhoneOpen((v) => !v)}
+              onSharePhoneClick={() => {
+                setBackMode("phone");
+                setPhoneOpen((v) => !v);
+              }}
               onCancelRequest={onCancelRequest}
               onNewRequest={onReset}
+              detailsStep={unlock.step}
+              canSubmitPhone={phoneCanSubmit}
+              onGetDetails={() => dispatchUnlock({ type: "OPEN_PHONE", prefill: prefillPhone })}
+              onSubmitPhone={() => dispatchUnlock({ type: "SUBMIT_PHONE" })}
             />
           </>
         )}
