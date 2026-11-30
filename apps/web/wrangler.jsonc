@@ -4,5 +4,6 @@
   // then, from apps/web:  wrangler deploy
   "name": "haan",
   "compatibility_date": "2026-11-27",
-  "assets": { "directory": "./out" }
+  // drop-trailing-slash: /console serves console.html even though the export also has a console/ folder
+  "assets": { "directory": "./out", "html_handling": "drop-trailing-slash" }
 }
