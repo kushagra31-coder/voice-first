@@ -1,6 +1,6 @@
 import { REQUIRED_FIELDS, type ParseResult, type RequestFields, type RequiredField } from "../types";
 import { extractBloodGroup } from "./bloodGroup";
-import { extractComponent } from "./component";
+import { extractComponent, inferWholeBlood } from "./component";
 import { detectLanguage } from "./language";
 import { normalize, tokenize } from "./normalize";
 import { extractPhone, parsePhone } from "./phone";
@@ -37,7 +37,9 @@ export function parseRequest(text: string): ParseResult {
     consumedForComponent.add(idx);
   }
 
-  const component = extractComponent(tokens, consumedForComponent);
+  const component = extractComponent(tokens, consumedForComponent) ??
+    // only once the group itself is clear ("O group ka blood chahiye" still gets asked)
+    (groupResult.bloodGroup !== undefined ? inferWholeBlood(tokens, consumedForComponent) : undefined);
 
   const fields: Partial<RequestFields> = {};
   if (groupResult.bloodGroup !== undefined) fields.bloodGroup = groupResult.bloodGroup;

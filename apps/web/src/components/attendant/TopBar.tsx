@@ -5,7 +5,6 @@ import { BackIcon, SlidersIcon } from "@/components/ui/icons";
 type TopBarProps = {
   leftKind: "settings" | "back";
   onLeftClick?: () => void;
-  onLangClick?: () => void;
   brandHidden?: boolean;
   inert?: boolean;
 };
@@ -13,7 +12,6 @@ type TopBarProps = {
 export function TopBar({
   leftKind,
   onLeftClick,
-  onLangClick,
   brandHidden = false,
   inert = false,
 }: TopBarProps) {
@@ -34,14 +32,7 @@ export function TopBar({
       <span className="brand" aria-hidden={brandHidden || undefined}>
         Haan
       </span>
-      <button
-        type="button"
-        className="lang bare"
-        aria-label="Language: Hindi"
-        onClick={onLangClick}
-      >
-        HI
-      </button>
+      <span aria-hidden="true" />
     </header>
   );
 }

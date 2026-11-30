@@ -44,6 +44,25 @@ const WHOLE_BLOOD_PHRASES: ReadonlySet<string> = new Set([
   "હોલ બ્લડ",
 ]);
 
+const GENERIC_BLOOD_WORDS: ReadonlySet<string> = new Set([
+  "blood", "khoon", "khun", "bottle", "bottles",
+  "ब्लड", "खून", "खुन", "बोतल", "બ્લડ", "ખૂન", "બોટલ",
+]);
+const GROUP_WORDS: ReadonlySet<string> = new Set(["group", "grup", "gruop", "ग्रुप", "ગ્રુપ"]);
+
+/**
+ * "O negative blood, 2 bottle": nobody says "whole". A bare blood/khoon/bottle word with no platelets or plasma
+ * word means whole blood. ("blood group" is not a component.) The Confirm screen lets the attendant change it.
+ */
+export function inferWholeBlood(tokens: string[], consumed?: ReadonlySet<number>): Component | undefined {
+  for (let i = 0; i < tokens.length; i++) {
+    if (consumed?.has(i)) continue;
+    const t = tokens[i];
+    if (t !== undefined && GENERIC_BLOOD_WORDS.has(t) && !GROUP_WORDS.has(tokens[i + 1] ?? "")) return "whole_blood";
+  }
+  return undefined;
+}
+
 /** Extract the last mentioned blood component from normalized tokens, or undefined. */
 export function extractComponent(
   tokens: string[],

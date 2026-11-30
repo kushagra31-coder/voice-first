@@ -408,3 +408,22 @@ describe("dispatching", () => {
     expect(s.context.hospital?.slug).toBe("my-hospital");
   });
 });
+
+describe("a complete sentence at middling confidence", () => {
+  it("is accepted (0.5 <= c < 0.75) and goes to confirming; the attendant can still fix a word there", () => {
+    const { actor } = startAtHospital();
+    actor.send({ type: "TAP_MIC" });
+    actor.send({ type: "TRANSCRIPT", text: "O negative 2 units platelets slip 4821", confidence: 0.6 });
+    const s = actor.getSnapshot();
+    expect(s.matches("confirming")).toBe(true);
+    expect(s.context.fields).toEqual({ bloodGroup: "O-", units: 2, component: "platelets", slipId: "4821" });
+  });
+
+  it("is still rejected below 0.5", () => {
+    const { actor } = startAtHospital();
+    actor.send({ type: "TAP_MIC" });
+    actor.send({ type: "TRANSCRIPT", text: "O negative 2 units platelets slip 4821", confidence: 0.4 });
+    expect(actor.getSnapshot().matches("listening")).toBe(true);
+    expect(actor.getSnapshot().context.fields).toEqual({});
+  });
+});

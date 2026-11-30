@@ -100,6 +100,8 @@ export type AttendantEvent =
   | { type: "TAP_PHONE"; phone: string }
   | { type: "SKIP_PHONE" }
   | { type: "REQUEST_UPDATED"; request: RequestDTO }
+  | { type: "SET_FIELDS"; fields: Partial<RequestFields> }
+  | { type: "SET_LANGUAGE"; language: Language }
   | { type: "RESET" };
 
 /** Inputs for the invoked API actors (provided by A05 / tests). */

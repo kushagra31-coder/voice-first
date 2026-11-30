@@ -26,11 +26,7 @@ export function IdleCard({
   const show = shown && !inert;
 
   return (
-    <div
-      className="mid mid--c"
-      inert={inert}
-      aria-hidden={inert || undefined}
-    >
+    <div className="mid-body mid--c">
       <div className="loc">
         <span>{show && city ? <Reveal text={city} delay={40} /> : null}</span>
         <b>{show && hospitalName ? <Reveal text={hospitalName} delay={90} /> : null}</b>

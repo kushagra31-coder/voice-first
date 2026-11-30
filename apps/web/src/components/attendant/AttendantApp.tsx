@@ -2,9 +2,13 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import type { HospitalDTO, Language } from "@app/shared";
+import type { RequestFields } from "@/features/types";
 import { useAttendant } from "@/features/attendant/useAttendant";
 import { getApi } from "@/lib/get-api";
+import { CardSwap } from "./CardSwap";
+import { ConfirmCard } from "./ConfirmCard";
 import { Dock } from "./Dock";
+import { LangCard } from "./LangCard";
 import { IdleCard } from "./IdleCard";
 import { Reveal } from "@/components/ui/Reveal";
 import { Mark } from "./Mark";
@@ -12,7 +16,7 @@ import { Pill } from "./Pill";
 import { TopBar } from "./TopBar";
 import { TranscriptCard } from "./TranscriptCard";
 
-type AttendantViewMode = "home" | "idle" | "listening" | "other";
+type AttendantViewMode = "home" | "idle" | "listening" | "confirming" | "other";
 
 type AttendantShellProps = {
   mode: AttendantViewMode;
@@ -29,6 +33,14 @@ type AttendantShellProps = {
   onBackHome: () => void;
   onTapMic: () => void;
   onStop: () => void;
+  onSubmitText?: (text: string) => void;
+  /** Stop the mic but stay on the Listening screen (keyboard mode). */
+  onPauseMic?: () => void;
+  onLanguageChange?: (l: Language) => void;
+  fields?: Partial<RequestFields>;
+  onSetFields?: (f: Partial<RequestFields>) => void;
+  onYes?: () => void;
+  onNo?: () => void;
 };
 
 function noop() {
@@ -53,14 +65,34 @@ function AttendantShell({
   onBackHome,
   onTapMic,
   onStop,
+  onSubmitText,
+  onPauseMic,
+  onLanguageChange,
+  fields = {},
+  onSetFields,
+  onYes,
+  onNo,
 }: AttendantShellProps) {
+  const [typing, setTyping] = useState(false);
+  const [langOpen, setLangOpen] = useState(false);
+  const [pendingLang, setPendingLang] = useState<Language>(language);
+  // the screen we came from, so Idle can blur back in after Listening (not on first load or Home → Idle)
+  const [prevMode, setPrevMode] = useState(mode);
+  const [cameFromOther, setCameFromOther] = useState(false);
+  if (prevMode !== mode) {
+    setPrevMode(mode);
+    setCameFromOther(prevMode === "listening" || prevMode === "other");
+    if (mode !== "listening") setTyping(false);
+    if (langOpen) setLangOpen(false);
+  }
+
   const isHomeOrIdle = mode === "home" || mode === "idle";
   const isHome = mode === "home";
   const isIdle = mode === "idle";
 
   const phoneClassName = isHomeOrIdle
-    ? `phone phone--home-idle${isIdle ? " is-idle" : ""}${booting ? " phone--booting" : ""}`
-    : "phone";
+    ? `phone phone--home-idle${isIdle ? " is-idle" : ""}${booting ? " phone--booting" : ""}${cameFromOther ? " phone--blur-in" : ""}`
+    : "phone phone--enter";
 
   const ariaLabel =
     mode === "home"
@@ -71,6 +103,20 @@ function AttendantShell({
           ? "Listening"
           : "Haan";
 
+  const openLang = () => {
+    setPendingLang(language);
+    setTyping(false);
+    setLangOpen(true);
+    if (mode === "listening") onPauseMic?.(); // no mic while choosing
+  };
+  const closeLang = () => {
+    setLangOpen(false);
+    if (pendingLang !== language) onLanguageChange?.(pendingLang); // re-asks in the new language
+    else if (mode === "listening") onTapMic(); // nothing changed: listen again
+  };
+  const onLanguageClick = () => (langOpen ? closeLang() : openLang());
+
+  const isConfirming = mode === "confirming";
   const lastSpokenHasDevanagari = /[\u0900-\u097F]/.test(lastSpoken);
 
   return (
@@ -87,16 +133,26 @@ function AttendantShell({
               />
             </div>
 
-            <IdleCard
-              city={hospital?.city}
-              hospitalName={hospital?.name}
+            <CardSwap
               inert={isHome}
-              onChangeLocation={noop}
+              showBack={langOpen}
+              front={
+                <IdleCard
+                  city={hospital?.city}
+                  hospitalName={hospital?.name}
+                  inert={isHome}
+                  onChangeLocation={noop}
+                />
+              }
+              back={<LangCard language={language} onPick={setPendingLang} />}
             />
 
             <Dock
               mode="idle"
               inert={isHome}
+              language={language}
+              langOpen={langOpen}
+              onLanguageClick={onLanguageClick}
               onPrimaryClick={onTapMic}
               onKeyboardClick={noop}
             />
@@ -118,46 +174,81 @@ function AttendantShell({
             >
               Haan
             </button>
-            <div
-              className="hcta"
-              inert={isIdle || booting}
-              aria-hidden={isIdle || booting || undefined}
-            >
-              <Pill onClick={onFindBlood}>Find blood</Pill>
+            {/* one persistent pill: the label blur-changes between "Find blood" (home) and "Tap to speak" (idle) */}
+            <div className="hcta" inert={booting} aria-hidden={booting || undefined}>
+              <Pill
+                onClick={langOpen && isIdle ? closeLang : isIdle ? onTapMic : onFindBlood}
+                ariaLabel={langOpen && isIdle ? "Done" : isIdle ? "Tap to speak" : "Find blood"}
+              >
+                <Reveal text={langOpen && isIdle ? "Done" : isIdle ? "Tap to speak" : "Find blood"} delay={60} />
+              </Pill>
             </div>
-            <p
+            <div
               className="htag"
               inert={isIdle || booting}
               aria-hidden={isIdle || booting || undefined}
             >
               {!isIdle && !booting ? <Reveal text="One word saves a life." delay={90} /> : null}
-            </p>
-          </>
-        ) : mode === "listening" ? (
-          <>
-            <div className="top top--orb">
-              <TopBar leftKind="back" onLeftClick={noop} />
-              <Mark variant="orb" level={level} active={isListening} />
             </div>
-            <TranscriptCard interim={interim} language={language} />
-            <Dock mode="listening" onPrimaryClick={onStop} onKeyboardClick={noop} />
           </>
         ) : (
-          // TODO(A07a-2): plug in clarifying, confirming, dispatching, and closed screens
+          // listening and the not-yet-built screens share one tree, so the orb, bar and dock never remount
           <>
-            <div className="top top--orb">
-              <TopBar leftKind="back" onLeftClick={noop} />
-              <Mark variant="orb" level={0} active={false} />
+            <div className={`top ${isConfirming ? "top--confirm" : "top--orb"}`}>
+              <TopBar leftKind="back" onLeftClick={onStop} />
+              {isConfirming ? (
+                <div className="top__body">
+                  <p className="t-kick">{hospital?.city ?? ""}</p>
+                  <h1 className="t-title">{hospital?.name ?? ""}</h1>
+                </div>
+              ) : (
+                <Mark variant="orb" level={level} active={isListening} />
+              )}
             </div>
-            <div className="mid mid--c">
-              <div
-                className="tx"
-                lang={lastSpokenHasDevanagari || language === "hi" ? "hi" : undefined}
-              >
-                {lastSpoken ? <Reveal text={lastSpoken} delay={50} /> : null}
-              </div>
-            </div>
-            <Dock mode="listening" onPrimaryClick={onStop} onKeyboardClick={noop} />
+            <CardSwap
+              showBack={langOpen}
+              front={
+                isConfirming ? (
+                  <ConfirmCard fields={fields} onSet={(f) => onSetFields?.(f)} />
+                ) : mode === "listening" ? (
+                  <TranscriptCard
+                    interim={interim}
+                    language={language}
+                    typing={typing}
+                    onSubmitText={(t) => {
+                      setTyping(false);
+                      onSubmitText?.(t);
+                    }}
+                  />
+                ) : (
+                  // TODO(A07a-2): plug in clarifying, confirming, dispatching, and closed screens
+                  <div className="mid-body mid--c">
+                    <div
+                      className="tx"
+                      lang={lastSpokenHasDevanagari || language === "hi" ? "hi" : undefined}
+                    >
+                      {lastSpoken ? <Reveal text={lastSpoken} delay={50} /> : null}
+                    </div>
+                  </div>
+                )
+              }
+              back={<LangCard language={language} onPick={setPendingLang} />}
+            />
+            <Dock
+              mode={isConfirming ? "confirming" : "listening"}
+              onYes={onYes}
+              onNo={onNo}
+              level={level}
+              active={isListening}
+              language={language}
+              langOpen={langOpen}
+              onLanguageClick={onLanguageClick}
+              onPrimaryClick={langOpen ? closeLang : onStop}
+              onKeyboardClick={() => {
+                if (!typing) onPauseMic?.(); // no mic while typing
+                setTyping((v) => !v);
+              }}
+            />
           </>
         )}
       </section>
@@ -171,7 +262,7 @@ function AttendantSession() {
     () => new URLSearchParams(window.location.search).get("h"),
     [],
   );
-  const { snapshot, tapMic, stop, interim, level, isListening, lastSpoken } = useAttendant({
+  const { snapshot, send, tapMic, stop, stopListening, submitText, interim, level, isListening, lastSpoken } = useAttendant({
     api,
     hospitalSlug,
     voice: true,
@@ -220,6 +311,8 @@ function AttendantSession() {
     mode = showHome ? "home" : "idle";
   } else if (snapshot.matches("listening")) {
     mode = "listening";
+  } else if (snapshot.matches("confirming")) {
+    mode = "confirming";
   } else {
     // TODO(A07a-2): route clarifying, confirming, dispatching, closed states here
     mode = "other";
@@ -242,6 +335,13 @@ function AttendantSession() {
       onBackHome={() => setShowHome(true)}
       onTapMic={tapMic}
       onStop={stop}
+      onSubmitText={submitText}
+      onPauseMic={stopListening}
+      fields={snapshot.context.fields}
+      onSetFields={(fields) => send({ type: "SET_FIELDS", fields })}
+      onYes={() => send({ type: "TAP_YES" })}
+      onNo={() => send({ type: "TAP_NO" })}
+      onLanguageChange={(language) => send({ type: "SET_LANGUAGE", language })}
     />
   );
 }
